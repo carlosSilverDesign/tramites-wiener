@@ -113,7 +113,6 @@ function renderCatalog() {
         <div class="tram-foot">
           <div class="tram-price-wrap">
             <div class="tram-price-main">${APP.money(t.costo)}</div>
-            <div class="tram-price-sub">Tasa oficial aprobada · Incluye IGV</div>
           </div>
           <div class="tram-actions">
             ${tienePlantilla ? `

@@ -104,12 +104,10 @@ function renderCatalog() {
     let priceHtml = '';
     if (esCambioModalidad || !(t.costo > 0)) {
       priceHtml = `
-        <div class="tram-price-main tram-price-free">Gratuito</div>
-        <div class="tram-price-sub">Trámite sin costo</div>`;
+        <div class="tram-price-main tram-price-free">Gratuito</div>`;
     } else {
       priceHtml = `
-        <div class="tram-price-main">${APP.money(t.costo)}</div>
-        <div class="tram-price-sub">Tasa oficial · Incluye IGV</div>`;
+        <div class="tram-price-main">${APP.money(t.costo)}</div>`;
     }
 
     return `
@@ -235,6 +233,20 @@ function initView() {
         <div class="kpi-box highlight">
           <span class="kpi-label">Mérito</span>
           <span class="kpi-val">${perfil.tercioSuperior ? 'Tercio superior' : perfil.quintoSuperior ? 'Quinto superior' : 'Regular'}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner Institucional del Estudiante -->
+    <div class="home-banner-wrapper">
+      <div class="home-banner-decor"></div>
+      <div class="home-banner-content">
+        <div class="banner-left">
+          <h2 class="banner-title">Gestiona tus Constancias y Certificaciones 100% en Línea</h2>
+          <p class="banner-desc">Solicita tus documentos oficiales con firma digital y verificación QR, paga de forma segura en línea y consulta el avance de tus trámites en tiempo real.</p>
+        </div>
+        <div class="banner-custom-image-box">
+          <img src="../img/chica-tramites.png" alt="Trámites estudiantiles Wiener" class="banner-custom-img" fetchpriority="high">
         </div>
       </div>
     </div>
