@@ -1,0 +1,1071 @@
+/* admin/cert-refrendo-ui.css
+   Modulo compartido y aislado para:
+   - Cintillo sincronizado de Refrendo Oficial (certificaciones.html e inicio.html)
+   - Tablita desplegable de estudiantes y certificaciones por emitir
+   - Vista previa dedicada de Certificaciones de Conocimiento (sin colision con js/doc.js)
+*/
+
+/* ==========================================================================
+   EXTENSIÓN DEL CINTILLO: ESTADO EN ESPERA, METADATOS Y DESPLEGABLE INLINE
+   ========================================================================== */
+.home-cintillo-card.is-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.home-cintillo-card.is-idle {
+  border: 1px dashed #94A3B8;
+  background: #F8FAFC;
+}
+
+.home-cintillo-card.is-idle .home-cintillo-icon {
+  background: #E2E8F0;
+  color: #475569;
+}
+
+.home-cintillo-card.is-idle .crp-ring {
+  animation: none;
+  opacity: 0;
+}
+
+.home-cintillo-card.is-idle .crp-dot {
+  background: #94A3B8;
+  box-shadow: none;
+}
+
+.cintillo-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 22px;
+}
+
+.cintillo-idle-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: #E2E8F0;
+  border: 1px solid #CBD5E1;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.cintillo-progress-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0F848F;
+  background: #E0F4F6;
+  border: 1px solid #99DDE3;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.cintillo-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 22px;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+}
+
+.home-cintillo-card.is-complete .cintillo-meta-bar {
+  background: #ECFDF5;
+  border-top-color: #BBF7D0;
+}
+
+.cintillo-meta-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cintillo-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.cintillo-metric-chip.primary {
+  background: #E6F4F5;
+  border-color: #99DDE3;
+  color: #0B6770;
+  font-weight: 700;
+}
+
+.cintillo-meta-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-cintillo-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-family: 'Roboto', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.btn-cintillo-tool:hover {
+  border-color: #0F848F;
+  color: #0F848F;
+  background: #F0FAFA;
+}
+
+.btn-cintillo-tool.active {
+  border-color: #0F848F;
+  background: #E6F4F5;
+  color: #0B6770;
+}
+
+.btn-cintillo-tool .tool-chevron {
+  transition: transform 0.2s ease;
+}
+
+.btn-cintillo-tool.active .tool-chevron {
+  transform: rotate(180deg);
+}
+
+/* Tablita desplegable de estudiantes y certificaciones */
+.cintillo-students-panel {
+  border-top: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  padding: 14px 22px 18px 22px;
+}
+
+.cintillo-students-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cintillo-students-title {
+  font-family: 'Lato', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0F172A;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cintillo-filter-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cintillo-filter-pill {
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cintillo-filter-pill:hover {
+  border-color: #0F848F;
+  color: #0F848F;
+}
+
+.cintillo-filter-pill.active {
+  background: #0F848F;
+  border-color: #0F848F;
+  color: #FFFFFF;
+}
+
+.cintillo-students-scroll {
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  max-height: 290px;
+  overflow: auto;
+}
+
+.cintillo-students-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  min-width: 680px;
+}
+
+.cintillo-students-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #E4E8EC;
+  color: #5B6E80;
+  font-family: 'Roboto', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid #CBD5E1;
+  white-space: nowrap;
+}
+
+.cintillo-students-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #F1F5F9;
+  color: #1E293B;
+  vertical-align: middle;
+}
+
+.cintillo-students-table tr:hover td {
+  background: #F8FAFC;
+}
+
+.cintillo-students-table tr:last-child td {
+  border-bottom: none;
+}
+
+.cintillo-code-mono {
+  font-family: monospace;
+  font-weight: 700;
+  color: #0F848F;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cintillo-cert-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0B6770;
+  background: #F0FAFA;
+  border: 1px solid #BCE3E6;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.cintillo-multi-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FCD34D;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.btn-cintillo-send {
+  background: #166534 !important;
+  border-color: #166534 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 12px rgba(22, 101, 52, 0.30) !important;
+}
+
+.btn-cintillo-send:hover {
+  background: #14532D !important;
+  border-color: #14532D !important;
+}
+
+@media (max-width: 960px) {
+  .cintillo-top-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 16px;
+  }
+  .cintillo-meta-bar {
+    padding: 10px 16px;
+  }
+  .cintillo-students-panel {
+    padding: 12px 16px 16px 16px;
+  }
+}
+
+/* ==========================================================================
+   MODAL DEDICADO DE VISTA PREVIA DE CERTIFICACIONES DE CONOCIMIENTO (.cdoc-*)
+   Aislado completamente de js/doc.js (.doc-sheet) para evitar colisiones
+   ========================================================================== */
+.cdoc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.cdoc-modal {
+  width: 100%;
+  max-width: 940px;
+  max-height: 92vh;
+  background: #FFFFFF;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #CBD5E1;
+}
+
+.cdoc-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 22px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.cdoc-modal-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cdoc-modal-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #0F848F;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cdoc-modal-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #0F848F;
+  display: block;
+}
+
+.cdoc-modal-title {
+  margin: 2px 0 0 0;
+  font-family: 'Lato', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.cdoc-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.cdoc-close-btn:hover {
+  background: #FEE2E2;
+  border-color: #FECACA;
+  color: #B91C1C;
+}
+
+.cdoc-controls-bar {
+  padding: 12px 22px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cdoc-mencion-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cdoc-mencion-tab {
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.cdoc-mencion-tab:hover {
+  border-color: #0F848F;
+  color: #0F848F;
+}
+
+.cdoc-mencion-tab.active {
+  background: #0F848F;
+  border-color: #0F848F;
+  color: #FFFFFF;
+}
+
+.cdoc-mencion-count {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  font-weight: 700;
+}
+
+.cdoc-mencion-tab.active .cdoc-mencion-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+.cdoc-student-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cdoc-student-picker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.cdoc-student-picker-wrap label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5B6E80;
+  white-space: nowrap;
+}
+
+.cdoc-student-select {
+  height: 36px;
+  padding: 0 32px 0 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 7px;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 13px;
+  font-family: 'Roboto', sans-serif;
+  flex: 1;
+  max-width: 420px;
+}
+
+.cdoc-stage {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  background: #E2E8F0;
+}
+
+/* Hoja visual dedicada del Certificado de Conocimiento */
+.cdoc-sheet {
+  max-width: 780px;
+  margin: 0 auto;
+  background: #FFFFFF;
+  border: 2px solid #0F848F;
+  border-radius: 6px;
+  padding: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  position: relative;
+}
+
+.cdoc-sheet-inner {
+  border: 1px solid #99DDE3;
+  padding: 36px 44px;
+  position: relative;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.cdoc-watermark {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  font-family: 'Lato', sans-serif;
+  font-size: 74px;
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: rgba(15, 132, 143, 0.055);
+  pointer-events: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.cdoc-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 2.5px solid #0F848F;
+  position: relative;
+  z-index: 1;
+}
+
+.cdoc-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cdoc-crest {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #0F848F;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Lato', sans-serif;
+  font-size: 25px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.cdoc-org-name {
+  font-family: 'Lato', sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  color: #0B636B;
+  letter-spacing: 0.04em;
+}
+
+.cdoc-org-sub {
+  font-size: 11.5px;
+  color: #5B6E80;
+  margin-top: 2px;
+}
+
+.cdoc-folio-box {
+  text-align: right;
+  font-size: 11px;
+  color: #475569;
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+.cdoc-folio-box b {
+  display: block;
+  font-family: monospace;
+  color: #0F848F;
+  font-size: 12px;
+}
+
+.cdoc-title-block {
+  text-align: center;
+  margin: 24px 0 18px 0;
+  position: relative;
+  z-index: 1;
+}
+
+.cdoc-ribbon {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #E6F4F5;
+  color: #0B6770;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.cdoc-main-title {
+  margin: 0;
+  font-family: 'Lato', sans-serif;
+  font-size: 21px;
+  font-weight: 900;
+  color: #0F172A;
+  line-height: 1.25;
+}
+
+.cdoc-sub-competencia {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #5B6E80;
+}
+
+.cdoc-student-banner {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-left: 4px solid #0F848F;
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 18px 0;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+
+.cdoc-granted-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748B;
+  font-weight: 700;
+}
+
+.cdoc-student-name {
+  font-family: 'Lato', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  color: #0F172A;
+  margin: 4px 0;
+}
+
+.cdoc-student-meta {
+  font-size: 12px;
+  color: #475569;
+}
+
+.cdoc-body-text {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #1E293B;
+  text-align: justify;
+  margin: 14px 0;
+  position: relative;
+  z-index: 1;
+}
+
+.cdoc-courses-box {
+  margin: 14px 0 18px 0;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #FAFCFD;
+  position: relative;
+  z-index: 1;
+}
+
+.cdoc-courses-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0F848F;
+  margin-bottom: 8px;
+}
+
+.cdoc-courses-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cdoc-course-chip {
+  font-size: 11px;
+  color: #334155;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 5px;
+  padding: 3px 8px;
+}
+
+.cdoc-date-line {
+  text-align: right;
+  font-size: 12.5px;
+  color: #475569;
+  margin: 14px 0 22px 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* Espacios oficiales para las 3 firmas digitales */
+.cdoc-signs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.cdoc-sign-slot {
+  border-radius: 8px;
+  padding: 12px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 116px;
+}
+
+.cdoc-sign-slot.pending {
+  background: #F8FAFC;
+  border: 1.5px dashed #94A3B8;
+}
+
+.cdoc-sign-slot.signed {
+  background: #F0FDF4;
+  border: 1.5px solid #86EFAC;
+}
+
+.cdoc-sign-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin: 0 auto 8px auto;
+}
+
+.cdoc-sign-slot.pending .cdoc-sign-status {
+  background: #E2E8F0;
+  color: #475569;
+}
+
+.cdoc-sign-slot.signed .cdoc-sign-status {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.cdoc-sign-stamp {
+  font-size: 10px;
+  color: #166534;
+  font-family: monospace;
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+
+.cdoc-sign-placeholder {
+  font-size: 10.5px;
+  color: #94A3B8;
+  font-style: italic;
+  margin: 4px 0 8px 0;
+}
+
+.cdoc-sign-line {
+  height: 1px;
+  background: #475569;
+  width: 85%;
+  margin: 4px auto 6px auto;
+}
+
+.cdoc-sign-name {
+  font-family: 'Lato', sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.25;
+}
+
+.cdoc-sign-cargo {
+  font-size: 10px;
+  color: #64748B;
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+.cdoc-sheet-foot {
+  margin-top: 22px;
+  padding-top: 10px;
+  border-top: 1px solid #E2E8F0;
+  text-align: center;
+  font-size: 10.5px;
+  color: #64748B;
+  position: relative;
+  z-index: 1;
+}
+
+.cdoc-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 22px;
+  background: #FFFFFF;
+  border-top: 1px solid #E2E8F0;
+}
+
+.cdoc-foot-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+
+@media (max-width: 720px) {
+  .cdoc-sheet-inner {
+    padding: 20px 18px;
+  }
+  .cdoc-sheet-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cdoc-signs-grid {
+    grid-template-columns: 1fr;
+  }
+  .cdoc-stage {
+    padding: 14px;
+  }
+}
+
+/* Collapsible inside Refrendo Modal */
+.modal-refrendo-tools-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #F0F9FA;
+  border: 1px solid #BCE3E6;
+}
+
+.modal-refrendo-students-wrap {
+  margin-top: 10px;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+
+/* Buscador rápido en tabla desplegable de estudiantes */
+.cintillo-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.cintillo-search-input-wrap {
+  position: relative;
+  width: 280px;
+  max-width: 100%;
+}
+
+.cintillo-search-input-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: #64748B;
+  pointer-events: none;
+}
+
+.cintillo-search-input {
+  width: 100%;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px 0 36px !important;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-family: 'Roboto', sans-serif;
+  color: #1E293B;
+  background: #FFFFFF;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cintillo-search-input:focus {
+  border-color: #0F848F;
+  box-shadow: 0 0 0 3px rgba(15, 132, 143, 0.14);
+}
+
+/* Custom select dentro de .cdoc-modal */
+.cdoc-custom-select-wrap {
+  flex: 1;
+  min-width: 240px;
+  max-width: 460px;
+}
+
+.cdoc-custom-select-wrap .custom-select-trigger {
+  height: 40px !important;
+  min-height: 40px !important;
+  width: 100% !important;
+}
+
+.cdoc-firmantes-list-mini {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #CBD5E1;
+  font-size: 10.5px;
+  color: #475569;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 78px;
+  overflow-y: auto;
+}
+
+
+/* Selector de Programa / Sub-lote independiente en Cintillo, Workflow y Modal Wide */
+.prog-sublote-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+}
+
+.prog-sublote-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5B6E80;
+  margin-right: 4px;
+}
+
+.prog-sublote-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.prog-sublote-chip:hover {
+  border-color: #0F848F;
+  color: #0F848F;
+}
+
+.prog-sublote-chip.active {
+  background: #0F848F;
+  border-color: #0F848F;
+  color: #FFFFFF;
+}
+
+.prog-sublote-chip.is-ready:not(.active) {
+  background: #F0FDF4;
+  border-color: #86EFAC;
+  color: #166534;
+}
+
+.prog-sublote-chip.is-sent:not(.active) {
+  background: #F1F5F9;
+  border-color: #CBD5E1;
+  color: #64748B;
+}
+
+.prog-sublote-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.prog-sublote-chip.active .prog-sublote-badge {
+  background: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+}
+
+.prog-sublote-chip.is-ready:not(.active) .prog-sublote-badge {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.modal-step-viewed-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+  background: #0F848F;
+  padding: 2px 7px;
+  border-radius: 999px;
+  width: fit-content;
+}
+
+.modal-refrendo-step-box.is-viewed-role {
+  border: 2px solid #0F848F !important;
+  box-shadow: 0 3px 10px rgba(15, 132, 143, 0.16);
+  opacity: 1 !important;
+}
+
+.modal-refrendo-step-box.is-viewed-role.done {
+  border-color: #16A34A !important;
+}
+
+.modal-refrendo-step-box.is-viewed-role.done .modal-step-viewed-badge {
+  background: #166534;
+}

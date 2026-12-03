@@ -9,6 +9,129 @@
   const MODELOS = ['constancia', 'certificado', 'carne', 'oficio'];
   const ESTADOS = ['Pendiente de pago', 'En revisión', 'Observado', 'Aprobado', 'Rechazado', 'Emitido'];
 
+  // Generador de padrón ampliado de estudiantes aptos (36 alumnos adicionales distribuidos en 5 programas)
+  function buildExtraCertStudents() {
+    const CURSOS_MOD = {
+      'CP-ISI-01': ['IG7062', 'IS6032', 'IS6051', 'IS6053', 'IS6066'],
+      'CP-ISI-02': ['IS6041', 'IS6074', 'IS6081', 'IS6065', 'IS6071'],
+      'CP-ISI-03': ['IS6052', 'IS6063', 'IS6064', 'IS6077', 'IS6082'],
+      'CP-ISI-04': ['IS6054', 'IS6061', 'IS6073', 'IS6085', 'IS6093'],
+      'CP-IND-01': ['IN5011', 'IN5024', 'IN5032', 'IN5040'],
+      'CP-IND-02': ['IN6012', 'IN6025', 'IN6038', 'IN6044'],
+      'CP-ADNI-01': ['AN4011', 'AN5022', 'AN6031', 'AN6039'],
+      'CP-ADNI-02': ['AN7014', 'AN7026', 'AN8033', 'AN8042'],
+      'CP-CON-01': ['CO4011', 'CO5022', 'CO6031', 'CO6040'],
+      'CP-CON-02': ['CO7012', 'CO7024', 'CO8035', 'CO8046'],
+      'CP-DER-01': ['DE4015', 'DE5024', 'DE6032', 'DE6041'],
+      'CP-DER-02': ['DE7011', 'DE7028', 'DE8034', 'DE8045']
+    };
+
+    const PROG_META = {
+      'PROG-ISI': { nombre: 'Ingeniería de Sistemas e Informática', cp: '59', cs: '2120' },
+      'PROG-IND': { nombre: 'Ingeniería Industrial y de Gestión Empresarial', cp: '68', cs: '2121' },
+      'PROG-ADNI': { nombre: 'Administración y Negocios Internacionales', cp: '1', cs: '2118' },
+      'PROG-CON': { nombre: 'Contabilidad y Auditoría', cp: '44', cs: '2119' },
+      'PROG-DER': { nombre: 'Derecho y Ciencia Política', cp: '65', cs: '2115' }
+    };
+
+    const roster = [
+      // Ingeniería de Sistemas e Informática (12 alumnos adicionales)
+      ['2021105011', 'ALVARADO CHÁVEZ, Luis Miguel', 'PROG-ISI', 'Presencial', 8, ['CP-ISI-01', 'CP-ISI-02', 'CP-ISI-03']],
+      ['2021105024', 'BENITES QUISPE, Fiorella Sofía', 'PROG-ISI', 'Presencial', 7, ['CP-ISI-01', 'CP-ISI-02']],
+      ['2021205038', 'CÁCERES LOZANO, Martín Alonso', 'PROG-ISI', 'Semipresencial', 9, ['CP-ISI-01', 'CP-ISI-02', 'CP-ISI-04']],
+      ['2022105045', 'DÍAZ PALOMINO, Carla Xiomara', 'PROG-ISI', 'Presencial', 6, ['CP-ISI-01']],
+      ['2021105059', 'ESPINOZA HUERTA, Renato Gabriel', 'PROG-ISI', 'Presencial', 8, ['CP-ISI-02', 'CP-ISI-03']],
+      ['2022105062', 'FLORES SAAVEDRA, Gianella Milagros', 'PROG-ISI', 'Semipresencial', 7, ['CP-ISI-01', 'CP-ISI-02']],
+      ['2020205074', 'GUTIÉRREZ MORALES, Piero Alejandro', 'PROG-ISI', 'Presencial', 9, ['CP-ISI-03', 'CP-ISI-04']],
+      ['2022105081', 'HERRERA CÁRDENAS, Valeria Nicole', 'PROG-ISI', 'Presencial', 6, ['CP-ISI-01']],
+      ['2021105093', 'JIMÉNEZ VARGAS, Daniel Eduardo', 'PROG-ISI', 'Semipresencial', 8, ['CP-ISI-01', 'CP-ISI-03']],
+      ['2021205107', 'LUNA SALAZAR, Estefanía Belén', 'PROG-ISI', 'Presencial', 7, ['CP-ISI-02']],
+      ['2020105118', 'MEDINA TORRES, Christian Jesús', 'PROG-ISI', 'Presencial', 9, ['CP-ISI-01', 'CP-ISI-04']],
+      ['2022105129', 'NAVARRO PEÑA, Ariana Lucero', 'PROG-ISI', 'Semipresencial', 6, ['CP-ISI-01']],
+      // Ingeniería Industrial y de Gestión Empresarial (8 alumnos adicionales)
+      ['2021106012', 'OLIVARES RAMOS, César Augusto', 'PROG-IND', 'Presencial', 8, ['CP-IND-01', 'CP-IND-02']],
+      ['2021206025', 'PERALTA GÓMEZ, Daniela Carolina', 'PROG-IND', 'Semipresencial', 8, ['CP-IND-01', 'CP-IND-02']],
+      ['2022106033', 'QUINTANA REYES, Jorge Andrés', 'PROG-IND', 'Presencial', 7, ['CP-IND-01']],
+      ['2021106047', 'RODRÍGUEZ CAMPOS, Kiara Alejandra', 'PROG-IND', 'Presencial', 8, ['CP-IND-01', 'CP-IND-02']],
+      ['2022106054', 'SÁNCHEZ GUERRERO, Bruno Matías', 'PROG-IND', 'Semipresencial', 6, ['CP-IND-01']],
+      ['2021206068', 'TAPIA MENDOZA, Brenda Lucía', 'PROG-IND', 'Presencial', 8, ['CP-IND-02']],
+      ['2022106071', 'URIBE CASTRO, Gonzalo Fabrizio', 'PROG-IND', 'Presencial', 7, ['CP-IND-01']],
+      ['2021106086', 'VEGA ZAMBRANO, Romina Isabel', 'PROG-IND', 'Semipresencial', 8, ['CP-IND-01', 'CP-IND-02']],
+      // Administración y Negocios Internacionales (6 alumnos adicionales)
+      ['2021107015', 'AGUILAR CÓRDOVA, Nathaly Beatriz', 'PROG-ADNI', 'Presencial', 8, ['CP-ADNI-01', 'CP-ADNI-02']],
+      ['2022107028', 'BRAVO PACHECO, Sebastián Enrique', 'PROG-ADNI', 'Semipresencial', 7, ['CP-ADNI-01']],
+      ['2021207034', 'CARRILLO MONTES, Claudia Patricia', 'PROG-ADNI', 'Presencial', 8, ['CP-ADNI-01', 'CP-ADNI-02']],
+      ['2022107049', 'DELGADO RÍOS, Joaquín Fernando', 'PROG-ADNI', 'Presencial', 6, ['CP-ADNI-01']],
+      ['2021107053', 'ESTEBAN VÁSQUEZ, Melissa Fernanda', 'PROG-ADNI', 'Semipresencial', 8, ['CP-ADNI-01', 'CP-ADNI-02']],
+      ['2022107067', 'FUENTES SOTO, Mauricio Adrián', 'PROG-ADNI', 'Presencial', 7, ['CP-ADNI-01']],
+      // Contabilidad y Auditoría (5 alumnos)
+      ['2021108014', 'GALINDO PAREDES, Leslie Marisol', 'PROG-CON', 'Presencial', 8, ['CP-CON-01', 'CP-CON-02']],
+      ['2022108027', 'HUAMANI ROJAS, Kevin Alexander', 'PROG-CON', 'Semipresencial', 7, ['CP-CON-01']],
+      ['2021208039', 'IBÁÑEZ CRUZ, Ximena Gabriela', 'PROG-CON', 'Presencial', 8, ['CP-CON-01', 'CP-CON-02']],
+      ['2022108042', 'LEÓN ARROYO, Franco Antonio', 'PROG-CON', 'Presencial', 6, ['CP-CON-01']],
+      ['2021108056', 'MORENO VILLANUEVA, Gabriela Estefanía', 'PROG-CON', 'Semipresencial', 8, ['CP-CON-02']],
+      // Derecho y Ciencia Política (5 alumnos)
+      ['2021109018', 'NÚÑEZ SALINAS, Álvaro Sebastián', 'PROG-DER', 'Presencial', 8, ['CP-DER-01', 'CP-DER-02']],
+      ['2022109023', 'ORTIZ CABRERA, Camila Victoria', 'PROG-DER', 'Semipresencial', 7, ['CP-DER-01']],
+      ['2021209035', 'PAZ HURTADO, Mariana Alejandra', 'PROG-DER', 'Presencial', 8, ['CP-DER-01', 'CP-DER-02']],
+      ['2022109041', 'QUISPEALAYA MIRANDA, Sergio Rodrigo', 'PROG-DER', 'Presencial', 6, ['CP-DER-01']],
+      ['2021109052', 'RIVAS ALARCÓN, Sofía Alessandra', 'PROG-DER', 'Semipresencial', 8, ['CP-DER-01', 'CP-DER-02']]
+    ];
+
+    return roster.map((row, idx) => {
+      const [codigo, nombre, progId, modalidad, ciclo, mods] = row;
+      const meta = PROG_META[progId];
+      const historialCursos = {};
+      let sumNotas = 0;
+      let countNotas = 0;
+      mods.forEach((mId, mIdx) => {
+        (CURSOS_MOD[mId] || []).forEach((codCur, cIdx) => {
+          const nota = 15 + ((idx + mIdx + cIdx) % 4);
+          historialCursos[codCur] = {
+            codigo: codCur,
+            nombre: codCur,
+            ciclo: Math.max(3, ciclo - 1),
+            creditaje: 4,
+            tipo: 'O',
+            nota,
+            estado: 'Aprobado'
+          };
+          sumNotas += nota;
+          countNotas += 1;
+        });
+      });
+      const promedio = countNotas ? Number((sumNotas / countNotas).toFixed(1)) : 16.0;
+      return {
+        id: 'U-ALU-MAS-' + String(idx + 1).padStart(2, '0'),
+        rol: 'alumno',
+        nombre,
+        codigo,
+        email: `a${codigo}@uwiener.edu.pe`,
+        dni: String(72100000 + idx * 1371),
+        telefono: '9' + String(40000000 + idx * 123456).slice(0, 8),
+        celular: '519' + String(40000000 + idx * 123456).slice(0, 8),
+        institucion: 'Universidad Privada Norbert Wiener',
+        carreras: [meta.nombre],
+        estado: 'activo',
+        perfil: {
+          nivel: 'pregrado',
+          programa: meta.nombre,
+          modalidad,
+          codigoPresencial: meta.cp,
+          codigoSemipresencial: meta.cs,
+          ciclo,
+          creditos: ciclo * 21,
+          tercioSuperior: promedio >= 16.5,
+          quintoSuperior: promedio >= 17.2,
+          promedio,
+          deuda: 0.00,
+          detalleDeuda: null
+        },
+        historialCursos
+      };
+    });
+  }
+
   function seed() {
     return {
       // ---- Catálogo de trámites configurables ----
@@ -349,6 +472,234 @@
           ],
           promedio: 16.75
         },
+        // ---- INGENIERÍA INDUSTRIAL Y DE GESTIÓN EMPRESARIAL ----
+        {
+          id: 'CP-IND-01',
+          codigo: 'CP-IND-01',
+          programaId: 'PROG-IND',
+          programa: 'Ingeniería Industrial y de Gestión Empresarial',
+          carrera: 'Ingeniería Industrial y de Gestión Empresarial',
+          codigoPresencial: '68',
+          codigoSemipresencial: '2121',
+          competencia: 'Optimización de Operaciones y Procesos Productivos',
+          nombreCompetencial: 'Optimización de Operaciones y Procesos Productivos',
+          titulo: 'Certificación en "Gestión de Operaciones y Procesos Industriales"',
+          nombreFinal: 'Certificación en "Gestión de Operaciones y Procesos Industriales"',
+          nombreConocimientos: 'Certificación en "Gestión de Operaciones y Procesos Industriales"',
+          cicloOtorgamiento: 'Ciclo VI',
+          ciclo: 6,
+          area: 'Operaciones y Calidad Industrial',
+          descripcion: 'Acredita competencias en ingeniería de métodos, control estadístico de calidad, planeamiento de la producción y mejora continua.',
+          promedioMinimoRequerido: 14.0,
+          costo: 0.00,
+          gratuito: true,
+          cursos: [
+            { codigo: 'IN5011', nombre: 'INGENIERÍA DE MÉTODOS Y TIEMPOS', ciclo: 4, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'IN5024', nombre: 'CONTROL ESTADÍSTICO DE LA CALIDAD', ciclo: 5, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'IN5032', nombre: 'GESTIÓN DE OPERACIONES INDUSTRIALES', ciclo: 6, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'IN5040', nombre: 'SEGURIDAD Y SALUD OCUPACIONAL', ciclo: 6, tipo: 'O', creditaje: 3, nota: 15, cumple: true }
+          ],
+          promedio: 16.0
+        },
+        {
+          id: 'CP-IND-02',
+          codigo: 'CP-IND-02',
+          programaId: 'PROG-IND',
+          programa: 'Ingeniería Industrial y de Gestión Empresarial',
+          carrera: 'Ingeniería Industrial y de Gestión Empresarial',
+          codigoPresencial: '68',
+          codigoSemipresencial: '2121',
+          competencia: 'Cadena de Suministro y Logística Estratégica',
+          nombreCompetencial: 'Cadena de Suministro y Logística Estratégica',
+          titulo: 'Certificación en "Logística Integral y Cadena de Suministro"',
+          nombreFinal: 'Certificación en "Logística Integral y Cadena de Suministro"',
+          nombreConocimientos: 'Certificación en "Logística Integral y Cadena de Suministro"',
+          cicloOtorgamiento: 'Ciclo VIII',
+          ciclo: 8,
+          area: 'Logística y Supply Chain',
+          descripcion: 'Acredita competencias en gestión de inventarios, compras estratégicas, distribución física internacional y modelamiento logístico.',
+          promedioMinimoRequerido: 14.0,
+          costo: 0.00,
+          gratuito: true,
+          cursos: [
+            { codigo: 'IN6012', nombre: 'GESTIÓN DE LA CADENA DE SUMINISTRO', ciclo: 7, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'IN6025', nombre: 'PLANEAMIENTO Y CONTROL DE INVENTARIOS', ciclo: 7, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'IN6038', nombre: 'LOGÍSTICA Y DISTRIBUCIÓN INTERNACIONAL', ciclo: 8, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'IN6044', nombre: 'SIMULACIÓN DE PROCESOS INDUSTRIALES', ciclo: 8, tipo: 'O', creditaje: 4, nota: 17, cumple: true }
+          ],
+          promedio: 16.5
+        },
+        // ---- ADMINISTRACIÓN Y NEGOCIOS INTERNACIONALES ----
+        {
+          id: 'CP-ADNI-01',
+          codigo: 'CP-ADNI-01',
+          programaId: 'PROG-ADNI',
+          programa: 'Administración y Negocios Internacionales',
+          carrera: 'Administración y Negocios Internacionales',
+          codigoPresencial: '1',
+          codigoSemipresencial: '2118',
+          competencia: 'Operativa de Comercio Exterior y Aduanas',
+          nombreCompetencial: 'Operativa de Comercio Exterior y Aduanas',
+          titulo: 'Certificación en "Gestión Comercial y Comercio Exterior"',
+          nombreFinal: 'Certificación en "Gestión Comercial y Comercio Exterior"',
+          nombreConocimientos: 'Certificación en "Gestión Comercial y Comercio Exterior"',
+          cicloOtorgamiento: 'Ciclo VI',
+          ciclo: 6,
+          area: 'Comercio Exterior',
+          descripcion: 'Acredita capacidades en legislación aduanera, costeo de exportaciones e importaciones, contratos internacionales y gestión comercial.',
+          promedioMinimoRequerido: 14.0,
+          costo: 0.00,
+          gratuito: true,
+          cursos: [
+            { codigo: 'AN4011', nombre: 'FUNDAMENTOS DE COMERCIO EXTERIOR', ciclo: 4, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'AN5022', nombre: 'GESTIÓN ADUANERA Y ARANCELARIA', ciclo: 5, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'AN6031', nombre: 'COSTOS Y COTIZACIONES INTERNACIONALES', ciclo: 6, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'AN6039', nombre: 'CONTRATOS Y MEDIOS DE PAGO GLOBALES', ciclo: 6, tipo: 'O', creditaje: 3, nota: 15, cumple: true }
+          ],
+          promedio: 16.0
+        },
+        {
+          id: 'CP-ADNI-02',
+          codigo: 'CP-ADNI-02',
+          programaId: 'PROG-ADNI',
+          programa: 'Administración y Negocios Internacionales',
+          carrera: 'Administración y Negocios Internacionales',
+          codigoPresencial: '1',
+          codigoSemipresencial: '2118',
+          competencia: 'Inteligencia Comercial y Finanzas Internacionales',
+          nombreCompetencial: 'Inteligencia Comercial y Finanzas Internacionales',
+          titulo: 'Certificación en "Inteligencia de Mercados y Finanzas Globales"',
+          nombreFinal: 'Certificación en "Inteligencia de Mercados y Finanzas Globales"',
+          nombreConocimientos: 'Certificación en "Inteligencia de Mercados y Finanzas Globales"',
+          cicloOtorgamiento: 'Ciclo VIII',
+          ciclo: 8,
+          area: 'Mercados y Finanzas Internacionales',
+          descripcion: 'Acredita dominio en inteligencia de mercados globales, evaluación financiera internacional, estrategia exportadora y negociación multicultural.',
+          promedioMinimoRequerido: 14.0,
+          costo: 0.00,
+          gratuito: true,
+          cursos: [
+            { codigo: 'AN7014', nombre: 'INTELIGENCIA COMERCIAL INTERNACIONAL', ciclo: 7, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'AN7026', nombre: 'FINANZAS INTERNACIONALES', ciclo: 7, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'AN8033', nombre: 'MARKETING INTERNACIONAL', ciclo: 8, tipo: 'O', creditaje: 4, nota: 18, cumple: true },
+            { codigo: 'AN8042', nombre: 'PLAN DE NEGOCIOS DE EXPORTACIÓN', ciclo: 8, tipo: 'O', creditaje: 4, nota: 17, cumple: true }
+          ],
+          promedio: 17.0
+        },
+        // ---- CONTABILIDAD Y AUDITORÍA ----
+        {
+          id: 'CP-CON-01',
+          codigo: 'CP-CON-01',
+          programaId: 'PROG-CON',
+          programa: 'Contabilidad y Auditoría',
+          carrera: 'Contabilidad y Auditoría',
+          codigoPresencial: '44',
+          codigoSemipresencial: '2119',
+          competencia: 'Gestión Contable, Costos y Tributación',
+          nombreCompetencial: 'Gestión Contable, Costos y Tributación',
+          titulo: 'Certificación en "Gestión Contable y Tributaria"',
+          nombreFinal: 'Certificación en "Gestión Contable y Tributaria"',
+          nombreConocimientos: 'Certificación en "Gestión Contable y Tributaria"',
+          cicloOtorgamiento: 'Ciclo VI',
+          ciclo: 6,
+          area: 'Contabilidad y Tributación',
+          descripcion: 'Acredita competencias en contabilidad financiera, normas NIIF, gestión de costos y cumplimiento tributario empresarial.',
+          promedioMinimoRequerido: 14.0,
+          costo: 0.00,
+          gratuito: true,
+          cursos: [
+            { codigo: 'CO4011', nombre: 'CONTABILIDAD FINANCIERA INTERMEDIA', ciclo: 4, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'CO5022', nombre: 'CONTABILIDAD DE COSTOS Y PRESUPUESTOS', ciclo: 5, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'CO6031', nombre: 'TRIBUTACIÓN EMPRESARIAL APLICADA', ciclo: 6, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'CO6040', nombre: 'NORMAS INTERNACIONALES DE INFORMACIÓN FINANCIERA', ciclo: 6, tipo: 'O', creditaje: 4, nota: 16, cumple: true }
+          ],
+          promedio: 16.25
+        },
+        {
+          id: 'CP-CON-02',
+          codigo: 'CP-CON-02',
+          programaId: 'PROG-CON',
+          programa: 'Contabilidad y Auditoría',
+          carrera: 'Contabilidad y Auditoría',
+          codigoPresencial: '44',
+          codigoSemipresencial: '2119',
+          competencia: 'Auditoría Financiera y Control Interno',
+          nombreCompetencial: 'Auditoría Financiera y Control Interno',
+          titulo: 'Certificación en "Auditoría Financiera y Control de Gestión"',
+          nombreFinal: 'Certificación en "Auditoría Financiera y Control de Gestión"',
+          nombreConocimientos: 'Certificación en "Auditoría Financiera y Control de Gestión"',
+          cicloOtorgamiento: 'Ciclo VIII',
+          ciclo: 8,
+          area: 'Auditoría y Control',
+          descripcion: 'Acredita capacidades técnicas en auditoría financiera, evaluación de riesgos corporativos, peritaje contable y control interno.',
+          promedioMinimoRequerido: 14.0,
+          costo: 0.00,
+          gratuito: true,
+          cursos: [
+            { codigo: 'CO7012', nombre: 'AUDITORÍA FINANCIERA I', ciclo: 7, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'CO7024', nombre: 'SISTEMAS DE CONTROL INTERNO', ciclo: 7, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'CO8035', nombre: 'AUDITORÍA TRIBUTARIA Y FORENSE', ciclo: 8, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'CO8046', nombre: 'ANÁLISIS E INTERPRETACIÓN DE ESTADOS FINANCIEROS', ciclo: 8, tipo: 'O', creditaje: 4, nota: 16, cumple: true }
+          ],
+          promedio: 16.5
+        },
+        // ---- DERECHO Y CIENCIA POLÍTICA ----
+        {
+          id: 'CP-DER-01',
+          codigo: 'CP-DER-01',
+          programaId: 'PROG-DER',
+          programa: 'Derecho y Ciencia Política',
+          carrera: 'Derecho y Ciencia Política',
+          codigoPresencial: '65',
+          codigoSemipresencial: '2115',
+          competencia: 'Derecho Corporativo y Gestión Contractual',
+          nombreCompetencial: 'Derecho Corporativo y Gestión Contractual',
+          titulo: 'Certificación en "Derecho Corporativo y Contratos"',
+          nombreFinal: 'Certificación en "Derecho Corporativo y Contratos"',
+          nombreConocimientos: 'Certificación en "Derecho Corporativo y Contratos"',
+          cicloOtorgamiento: 'Ciclo VI',
+          ciclo: 6,
+          area: 'Derecho Corporativo',
+          descripcion: 'Acredita competencias en derecho societario, contratación civil y mercantil, propiedad intelectual y cumplimiento normativo.',
+          promedioMinimoRequerido: 14.0,
+          costo: 0.00,
+          gratuito: true,
+          cursos: [
+            { codigo: 'DE4015', nombre: 'DERECHO DE OBLIGACIONES Y CONTRATOS', ciclo: 4, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'DE5024', nombre: 'DERECHO SOCIETARIO Y EMPRESARIAL', ciclo: 5, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'DE6032', nombre: 'DERECHO COMERCIAL Y TÍTULOS VALORES', ciclo: 6, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'DE6041', nombre: 'REGULACIÓN Y COMPLIANCE CORPORATIVO', ciclo: 6, tipo: 'O', creditaje: 3, nota: 16, cumple: true }
+          ],
+          promedio: 16.25
+        },
+        {
+          id: 'CP-DER-02',
+          codigo: 'CP-DER-02',
+          programaId: 'PROG-DER',
+          programa: 'Derecho y Ciencia Política',
+          carrera: 'Derecho y Ciencia Política',
+          codigoPresencial: '65',
+          codigoSemipresencial: '2115',
+          competencia: 'Litigación Oral y Resolución de Conflictos',
+          nombreCompetencial: 'Litigación Oral y Resolución de Conflictos',
+          titulo: 'Certificación en "Litigación Estratégica y Arbitraje"',
+          nombreFinal: 'Certificación en "Litigación Estratégica y Arbitraje"',
+          nombreConocimientos: 'Certificación en "Litigación Estratégica y Arbitraje"',
+          cicloOtorgamiento: 'Ciclo VIII',
+          ciclo: 8,
+          area: 'Derecho Procesal y Arbitraje',
+          descripcion: 'Acredita destrezas en litigación oral, argumentación jurídica, conciliación extrajudicial y arbitraje nacional e internacional.',
+          promedioMinimoRequerido: 14.0,
+          costo: 0.00,
+          gratuito: true,
+          cursos: [
+            { codigo: 'DE7011', nombre: 'DERECHO PROCESAL CIVIL AVANZADO', ciclo: 7, tipo: 'O', creditaje: 4, nota: 17, cumple: true },
+            { codigo: 'DE7028', nombre: 'ARGUMENTACIÓN E INTERPRETACIÓN JURÍDICA', ciclo: 7, tipo: 'O', creditaje: 4, nota: 16, cumple: true },
+            { codigo: 'DE8034', nombre: 'TÉCNICAS DE LITIGACIÓN ORAL', ciclo: 8, tipo: 'O', creditaje: 4, nota: 18, cumple: true },
+            { codigo: 'DE8045', nombre: 'ARBITRAJE Y MECANISMOS ALTERNATIVOS', ciclo: 8, tipo: 'O', creditaje: 4, nota: 17, cumple: true }
+          ],
+          promedio: 17.0
+        },
         // Certificaciones de referencia complementarias
         {
           id: 'CP-001',
@@ -411,7 +762,7 @@
         }
       ],
 
-      // ---- Catálogo de Programas Académicos (Referencia Tabla Institucional) ----
+      // ---- Catálogo de Programas Académicos con Director de Carrera y Decano de Facultad ----
       programasCertificaciones: [
         {
           id: 'PROG-ISI',
@@ -420,7 +771,17 @@
           codigoPresencial: '59',
           codigoSemipresencial: '2120',
           activo: true,
-          certificacionesIds: ['CP-ISI-01', 'CP-ISI-02', 'CP-ISI-03', 'CP-ISI-04', 'CP-ISI-05']
+          certificacionesIds: ['CP-ISI-01', 'CP-ISI-02', 'CP-ISI-03', 'CP-ISI-04', 'CP-ISI-05'],
+          director: {
+            usuario: 'Mg. Ricardo Alberto Mendoza Salas',
+            cargo: 'Director de Escuela de Ingeniería de Sistemas e Informática',
+            firmaId: 'FDM-DIR-ISI01'
+          },
+          decano: {
+            usuario: 'Dr. Augusto Salcedo Vílchez',
+            cargo: 'Decano de la Facultad de Ingeniería y Negocios',
+            firmaId: 'FDM-DEC-FIN01'
+          }
         },
         {
           id: 'PROG-IND',
@@ -429,7 +790,17 @@
           codigoPresencial: '68',
           codigoSemipresencial: '2121',
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: ['CP-IND-01', 'CP-IND-02'],
+          director: {
+            usuario: 'Mg. Patricia Elena Navarro Quispe',
+            cargo: 'Directora de Escuela de Ingeniería Industrial',
+            firmaId: 'FDM-DIR-IND02'
+          },
+          decano: {
+            usuario: 'Dr. Augusto Salcedo Vílchez',
+            cargo: 'Decano de la Facultad de Ingeniería y Negocios',
+            firmaId: 'FDM-DEC-FIN01'
+          }
         },
         {
           id: 'PROG-CIV',
@@ -438,7 +809,17 @@
           codigoPresencial: '2321',
           codigoSemipresencial: null,
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: [],
+          director: {
+            usuario: 'Ing. Fernando Javier Ruiz Córdova',
+            cargo: 'Director de Escuela de Ingeniería Civil',
+            firmaId: 'FDM-DIR-CIV03'
+          },
+          decano: {
+            usuario: 'Dr. Augusto Salcedo Vílchez',
+            cargo: 'Decano de la Facultad de Ingeniería y Negocios',
+            firmaId: 'FDM-DEC-FIN01'
+          }
         },
         {
           id: 'PROG-ARQ',
@@ -447,7 +828,17 @@
           codigoPresencial: '2319',
           codigoSemipresencial: null,
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: [],
+          director: {
+            usuario: 'Arq. Claudia Beatriz Morales Vega',
+            cargo: 'Directora de Escuela de Arquitectura',
+            firmaId: 'FDM-DIR-ARQ04'
+          },
+          decano: {
+            usuario: 'Dr. Augusto Salcedo Vílchez',
+            cargo: 'Decano de la Facultad de Ingeniería y Negocios',
+            firmaId: 'FDM-DEC-FIN01'
+          }
         },
         {
           id: 'PROG-BIO',
@@ -456,7 +847,17 @@
           codigoPresencial: '2410',
           codigoSemipresencial: null,
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: [],
+          director: {
+            usuario: 'Dr. Eduardo Martín Chávez León',
+            cargo: 'Director de Escuela de Ingeniería Biomédica',
+            firmaId: 'FDM-DIR-BIO05'
+          },
+          decano: {
+            usuario: 'Dr. Augusto Salcedo Vílchez',
+            cargo: 'Decano de la Facultad de Ingeniería y Negocios',
+            firmaId: 'FDM-DEC-FIN01'
+          }
         },
         {
           id: 'PROG-ADNI',
@@ -465,7 +866,17 @@
           codigoPresencial: '1',
           codigoSemipresencial: '2118',
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: ['CP-ADNI-01', 'CP-ADNI-02'],
+          director: {
+            usuario: 'Mg. Roberto Carlos Delgado Paredes',
+            cargo: 'Director de Escuela de Adm. y Negocios Internacionales',
+            firmaId: 'FDM-DIR-ADNI06'
+          },
+          decano: {
+            usuario: 'Dra. María del Carmen Espinoza Torres',
+            cargo: 'Decana de la Facultad de Ciencias Empresariales',
+            firmaId: 'FDM-DEC-FCE02'
+          }
         },
         {
           id: 'PROG-ADE',
@@ -474,7 +885,17 @@
           codigoPresencial: '1568',
           codigoSemipresencial: '2117',
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: [],
+          director: {
+            usuario: 'Mg. Jorge Luis Herrera Campos',
+            cargo: 'Director de Escuela de Adm. y Dirección de Empresas',
+            firmaId: 'FDM-DIR-ADE07'
+          },
+          decano: {
+            usuario: 'Dra. María del Carmen Espinoza Torres',
+            cargo: 'Decana de la Facultad de Ciencias Empresariales',
+            firmaId: 'FDM-DEC-FCE02'
+          }
         },
         {
           id: 'PROG-CON',
@@ -483,7 +904,17 @@
           codigoPresencial: '44',
           codigoSemipresencial: '2119',
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: ['CP-CON-01', 'CP-CON-02'],
+          director: {
+            usuario: 'CPC. Sandra Milagros Rojas Alarcón',
+            cargo: 'Directora de Escuela de Contabilidad y Auditoría',
+            firmaId: 'FDM-DIR-CON08'
+          },
+          decano: {
+            usuario: 'Dra. María del Carmen Espinoza Torres',
+            cargo: 'Decana de la Facultad de Ciencias Empresariales',
+            firmaId: 'FDM-DEC-FCE02'
+          }
         },
         {
           id: 'PROG-MKT',
@@ -492,7 +923,17 @@
           codigoPresencial: '1569',
           codigoSemipresencial: '2275',
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: [],
+          director: {
+            usuario: 'Mg. Diego Andrés Valdivia Lozano',
+            cargo: 'Director de Escuela de Administración y Marketing',
+            firmaId: 'FDM-DIR-MKT09'
+          },
+          decano: {
+            usuario: 'Dra. María del Carmen Espinoza Torres',
+            cargo: 'Decana de la Facultad de Ciencias Empresariales',
+            firmaId: 'FDM-DEC-FCE02'
+          }
         },
         {
           id: 'PROG-DER',
@@ -501,7 +942,17 @@
           codigoPresencial: '65',
           codigoSemipresencial: '2115',
           activo: true,
-          certificacionesIds: []
+          certificacionesIds: ['CP-DER-01', 'CP-DER-02'],
+          director: {
+            usuario: 'Dr. Héctor Manuel Pizarro Benítez',
+            cargo: 'Director de Escuela de Derecho y Ciencia Política',
+            firmaId: 'FDM-DIR-DER10'
+          },
+          decano: {
+            usuario: 'Dr. Óscar Guillermo Santibáñez Ríos',
+            cargo: 'Decano de la Facultad de Derecho y Ciencia Política',
+            firmaId: 'FDM-DEC-FDCP03'
+          }
         }
       ],
 
@@ -1037,9 +1488,102 @@
             IS6032: { codigo: 'IS6032', nombre: 'BASE DE DATOS', ciclo: 4, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
             IS6051: { codigo: 'IS6051', nombre: 'SISTEMAS OPERATIVOS Y PROGRAMACIÓN', ciclo: 5, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' },
             IS6053: { codigo: 'IS6053', nombre: 'ARQUITECTURA DE COMPUTADORAS', ciclo: 5, creditaje: 4, tipo: 'O', nota: 19, estado: 'Aprobado' },
-            IS6066: { codigo: 'IS6066', nombre: 'REDES DE COMUNICACIÓN DE DATOS', ciclo: 6, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' }
+            IS6066: { codigo: 'IS6066', nombre: 'REDES DE COMUNICACIÓN DE DATOS', ciclo: 6, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' },
+            // Módulo 2 (Ciclo VII): Tecnologías para Aplicaciones
+            IS6041: { codigo: 'IS6041', nombre: 'INTRODUCCIÓN A LOS LENGUAJES DE PROGRAMACIÓN', ciclo: 5, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' },
+            IS6074: { codigo: 'IS6074', nombre: 'DESARROLLO DE APLICACIONES WEB', ciclo: 6, creditaje: 4, tipo: 'O', nota: 18, estado: 'Aprobado' },
+            IS6081: { codigo: 'IS6081', nombre: 'DESARROLLO DE APLICACIONES MÓVILES', ciclo: 7, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            IS6065: { codigo: 'IS6065', nombre: 'CIRCUITOS DIGITALES Y ELECTRÓNICOS', ciclo: 6, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            IS6071: { codigo: 'IS6071', nombre: 'INTERNET DE LAS COSAS', ciclo: 7, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' }
           }
         },
+        {
+          id: 'U-ALU-IND-1', rol: 'alumno', nombre: 'GARCÍA SALAZAR, Diego Alejandro', codigo: '2021102140',
+          email: 'a2021102140@uwiener.edu.pe', dni: '73419208', telefono: '962441120', celular: '51962441120',
+          institucion: 'Universidad Privada Norbert Wiener',
+          carreras: ['Ingeniería Industrial y de Gestión Empresarial'],
+          estado: 'activo',
+          perfil: {
+            nivel: 'pregrado',
+            programa: 'Ingeniería Industrial y de Gestión Empresarial',
+            modalidad: 'Presencial',
+            codigoPresencial: '68',
+            ciclo: 8,
+            creditos: 166,
+            tercioSuperior: true,
+            quintoSuperior: false,
+            promedio: 16.4,
+            deuda: 0.00,
+            detalleDeuda: null
+          },
+          historialCursos: {
+            IN5011: { codigo: 'IN5011', nombre: 'INGENIERÍA DE MÉTODOS Y TIEMPOS', ciclo: 4, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            IN5024: { codigo: 'IN5024', nombre: 'CONTROL ESTADÍSTICO DE LA CALIDAD', ciclo: 5, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' },
+            IN5032: { codigo: 'IN5032', nombre: 'GESTIÓN DE OPERACIONES INDUSTRIALES', ciclo: 6, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            IN5040: { codigo: 'IN5040', nombre: 'SEGURIDAD Y SALUD OCUPACIONAL', ciclo: 6, creditaje: 3, tipo: 'O', nota: 15, estado: 'Aprobado' },
+            IN6012: { codigo: 'IN6012', nombre: 'GESTIÓN DE LA CADENA DE SUMINISTRO', ciclo: 7, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' },
+            IN6025: { codigo: 'IN6025', nombre: 'PLANEAMIENTO Y CONTROL DE INVENTARIOS', ciclo: 7, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            IN6038: { codigo: 'IN6038', nombre: 'LOGÍSTICA Y DISTRIBUCIÓN INTERNACIONAL', ciclo: 8, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            IN6044: { codigo: 'IN6044', nombre: 'SIMULACIÓN DE PROCESOS INDUSTRIALES', ciclo: 8, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' }
+          }
+        },
+        {
+          id: 'U-ALU-IND-2', rol: 'alumno', nombre: 'LOZANO PEÑA, Sofía Valentina', codigo: '2022103088',
+          email: 'a2022103088@uwiener.edu.pe', dni: '74901235', telefono: '954882190', celular: '51954882190',
+          institucion: 'Universidad Privada Norbert Wiener',
+          carreras: ['Ingeniería Industrial y de Gestión Empresarial'],
+          estado: 'activo',
+          perfil: {
+            nivel: 'pregrado',
+            programa: 'Ingeniería Industrial y de Gestión Empresarial',
+            modalidad: 'Semipresencial',
+            codigoSemipresencial: '2121',
+            ciclo: 7,
+            creditos: 140,
+            tercioSuperior: false,
+            quintoSuperior: false,
+            promedio: 15.8,
+            deuda: 0.00,
+            detalleDeuda: null
+          },
+          historialCursos: {
+            IN5011: { codigo: 'IN5011', nombre: 'INGENIERÍA DE MÉTODOS Y TIEMPOS', ciclo: 4, creditaje: 4, tipo: 'O', nota: 15, estado: 'Aprobado' },
+            IN5024: { codigo: 'IN5024', nombre: 'CONTROL ESTADÍSTICO DE LA CALIDAD', ciclo: 5, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            IN5032: { codigo: 'IN5032', nombre: 'GESTIÓN DE OPERACIONES INDUSTRIALES', ciclo: 6, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            IN5040: { codigo: 'IN5040', nombre: 'SEGURIDAD Y SALUD OCUPACIONAL', ciclo: 6, creditaje: 3, tipo: 'O', nota: 16, estado: 'Aprobado' }
+          }
+        },
+        {
+          id: 'U-ALU-ADNI-1', rol: 'alumno', nombre: 'CASTILLO HERRERA, Lucía Fernanda', codigo: '2021104415',
+          email: 'a2021104415@uwiener.edu.pe', dni: '72984511', telefono: '971230456', celular: '51971230456',
+          institucion: 'Universidad Privada Norbert Wiener',
+          carreras: ['Administración y Negocios Internacionales'],
+          estado: 'activo',
+          perfil: {
+            nivel: 'pregrado',
+            programa: 'Administración y Negocios Internacionales',
+            modalidad: 'Presencial',
+            codigoPresencial: '1',
+            ciclo: 8,
+            creditos: 168,
+            tercioSuperior: true,
+            quintoSuperior: true,
+            promedio: 16.9,
+            deuda: 0.00,
+            detalleDeuda: null
+          },
+          historialCursos: {
+            AN4011: { codigo: 'AN4011', nombre: 'FUNDAMENTOS DE COMERCIO EXTERIOR', ciclo: 4, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            AN5022: { codigo: 'AN5022', nombre: 'GESTIÓN ADUANERA Y ARANCELARIA', ciclo: 5, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' },
+            AN6031: { codigo: 'AN6031', nombre: 'COSTOS Y COTIZACIONES INTERNACIONALES', ciclo: 6, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            AN6039: { codigo: 'AN6039', nombre: 'CONTRATOS Y MEDIOS DE PAGO GLOBALES', ciclo: 6, creditaje: 3, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            AN7014: { codigo: 'AN7014', nombre: 'INTELIGENCIA COMERCIAL INTERNACIONAL', ciclo: 7, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' },
+            AN7026: { codigo: 'AN7026', nombre: 'FINANZAS INTERNACIONALES', ciclo: 7, creditaje: 4, tipo: 'O', nota: 16, estado: 'Aprobado' },
+            AN8033: { codigo: 'AN8033', nombre: 'MARKETING INTERNACIONAL', ciclo: 8, creditaje: 4, tipo: 'O', nota: 18, estado: 'Aprobado' },
+            AN8042: { codigo: 'AN8042', nombre: 'PLAN DE NEGOCIOS DE EXPORTACIÓN', ciclo: 8, creditaje: 4, tipo: 'O', nota: 17, estado: 'Aprobado' }
+          }
+        },
+        ...buildExtraCertStudents(),
         {
           id: 'U-ALU-ISI-6', rol: 'alumno', nombre: 'CHAUCA MORALES, Kevin Joel', codigo: '2023101230',
           email: 'a2023101230@uwiener.edu.pe', dni: '76102938', telefono: '940129481', celular: '51940129481',
@@ -1997,12 +2541,32 @@
         }
       ],
 
-      // Workflow de Aprobación Institucional y Firmas Digitales para Emisión Masiva
+      // Lote activo en proceso de generación -> firmas -> envío (Inicia en Fase 1: sin_ejecutar)
+      loteActivoCertificaciones: {
+        estado: 'sin_ejecutar', // 'sin_ejecutar' | 'en_firmas' | 'listo_envio' | 'enviado'
+        id: null,
+        origen: null,
+        programacionId: null,
+        programacionNombre: null,
+        programaId: 'TODOS',
+        programaNombre: 'Todos los programas académicos',
+        certificacionId: 'TODOS',
+        certificacionTitulo: 'Todas las certificaciones de conocimiento',
+        periodo: '2026-II',
+        fechaGeneracion: null,
+        fechaEnvio: null,
+        totalDocumentos: 0,
+        totalEstudiantes: 0,
+        menciones: [],
+        documentos: []
+      },
+
+      // Workflow de Aprobación Institucional y Firmas Digitales para Emisión Masiva (Inicia en Fase 1: sin firmas)
       workflowFirmas: {
         administrativo: {
-          aprobado: true,
-          fecha: '24/11/2026',
-          hora: '10:15',
+          aprobado: false,
+          fecha: null,
+          hora: null,
           usuario: 'Carlos Mendoza Ríos',
           cargo: 'Jefatura Operativa de Registros Académicos',
           firmaId: 'FDM-ADM-0091'
@@ -2011,9 +2575,9 @@
           aprobado: false,
           fecha: null,
           hora: null,
-          usuario: 'Dr. Miguel Angel Faustor Müller',
-          cargo: 'Director de Registros y Asuntos Académicos',
-          firmaId: 'FDM-DIR-6119'
+          usuario: 'Mg. Ricardo Alberto Mendoza Salas',
+          cargo: 'Director de Escuela de Ingeniería de Sistemas e Informática',
+          firmaId: 'FDM-DIR-ISI01'
         },
         decano: {
           aprobado: false,
@@ -2021,7 +2585,7 @@
           hora: null,
           usuario: 'Dr. Augusto Salcedo Vílchez',
           cargo: 'Decano de la Facultad de Ingeniería y Negocios',
-          firmaId: 'FDM-DEC-3302'
+          firmaId: 'FDM-DEC-FIN01'
         }
       }
     };
@@ -2442,23 +3006,67 @@
         dirty = true;
       }
     }
-    // Asegurar que el catálogo de certificaciones progresivas exista y tenga las de ISI
+    // Asegurar que el catálogo de certificaciones progresivas exista y tenga las de ISI, IND y ADNI
     if (!s.certificacionesProgresivas || !Array.isArray(s.certificacionesProgresivas) || !s.certificacionesProgresivas.some(c => c.id === 'CP-ISI-01')) {
       s.certificacionesProgresivas = seed().certificacionesProgresivas;
       dirty = true;
+    } else {
+      const seedCerts = seed().certificacionesProgresivas;
+      seedCerts.forEach(sc => {
+        if (!s.certificacionesProgresivas.some(c => c.id === sc.id)) {
+          s.certificacionesProgresivas.push(sc);
+          dirty = true;
+        }
+      });
     }
-    // Asegurar colecciones complementarias
-    if (!s.programasCertificaciones) { s.programasCertificaciones = seed().programasCertificaciones; dirty = true; }
+    // Asegurar colecciones complementarias y firmantes (director de carrera / decano de facultad)
+    if (!s.programasCertificaciones) {
+      s.programasCertificaciones = seed().programasCertificaciones;
+      dirty = true;
+    } else {
+      const seedProgs = seed().programasCertificaciones;
+      s.programasCertificaciones.forEach(p => {
+        const sp = seedProgs.find(x => x.id === p.id);
+        if (sp) {
+          if ((!p.certificacionesIds || p.certificacionesIds.length === 0) && sp.certificacionesIds.length > 0) {
+            p.certificacionesIds = sp.certificacionesIds.slice();
+            dirty = true;
+          }
+          if (!p.director && sp.director) {
+            p.director = Object.assign({}, sp.director);
+            dirty = true;
+          }
+          if (!p.decano && sp.decano) {
+            p.decano = Object.assign({}, sp.decano);
+            dirty = true;
+          }
+        }
+      });
+    }
     if (!s.programacionesEmision || s.programacionesEmision.length <= 1) { s.programacionesEmision = seed().programacionesEmision; dirty = true; }
     if (!s.lotesEmision || s.lotesEmision.length <= 1) { s.lotesEmision = seed().lotesEmision; dirty = true; }
     if (!s.workflowFirmas) { s.workflowFirmas = seed().workflowFirmas; dirty = true; }
-
-    // Asegurar alumnos de ISI para auditoría
-    if (!s.usuarios.some(u => u.id === 'U-ALU-ISI-2')) {
-      const newUsers = seed().usuarios.filter(u => u.id.startsWith('U-ALU-ISI-'));
-      s.usuarios.push(...newUsers);
+    // Migración a Fase 1 (loteActivoCertificaciones con subLotes independientes por programa)
+    if (!s.loteActivoCertificaciones || ((s.loteActivoCertificaciones.estado === 'en_firmas' || s.loteActivoCertificaciones.estado === 'listo_envio') && !Array.isArray(s.loteActivoCertificaciones.subLotes))) {
+      s.loteActivoCertificaciones = seed().loteActivoCertificaciones;
+      s.workflowFirmas = seed().workflowFirmas;
       dirty = true;
     }
+
+    // Asegurar alumnos de ISI, IND, ADNI y padrón ampliado (U-ALU-MAS-*) para emisión masiva
+    const seedAlumnosDemo = seed().usuarios.filter(u =>
+      u.id.startsWith('U-ALU-ISI-') || u.id.startsWith('U-ALU-IND-') || u.id.startsWith('U-ALU-ADNI-') || u.id.startsWith('U-ALU-MAS-')
+    );
+    seedAlumnosDemo.forEach(su => {
+      const existing = s.usuarios.find(u => u.id === su.id);
+      if (!existing) {
+        s.usuarios.push(su);
+        dirty = true;
+      } else if (su.id === 'U-ALU-ISI-5' && existing.historialCursos && !existing.historialCursos.IS6041) {
+        existing.historialCursos = Object.assign({}, existing.historialCursos, su.historialCursos);
+        dirty = true;
+      }
+    });
 
     // Actualizar perfil de U-ALU-1 si no tiene historialCursos
     const alu1 = s.usuarios.find(u => u.id === 'U-ALU-1');
@@ -2566,7 +3174,34 @@
       return null;
     },
     cursosDisponiblesMalla(programaId = 'PROG-ISI') {
-      const db = load();
+      if (programaId === 'PROG-IND') {
+        return [
+          { codigo: 'IN4008', nombre: 'ESTADÍSTICA APLICADA A LA INGENIERÍA', ciclo: 3, tipo: 'O', creditaje: 4 },
+          { codigo: 'IN5011', nombre: 'INGENIERÍA DE MÉTODOS Y TIEMPOS', ciclo: 4, tipo: 'O', creditaje: 4 },
+          { codigo: 'IN5024', nombre: 'CONTROL ESTADÍSTICO DE LA CALIDAD', ciclo: 5, tipo: 'O', creditaje: 4 },
+          { codigo: 'IN5032', nombre: 'GESTIÓN DE OPERACIONES INDUSTRIALES', ciclo: 6, tipo: 'O', creditaje: 4 },
+          { codigo: 'IN5040', nombre: 'SEGURIDAD Y SALUD OCUPACIONAL', ciclo: 6, tipo: 'O', creditaje: 3 },
+          { codigo: 'IN6012', nombre: 'GESTIÓN DE LA CADENA DE SUMINISTRO', ciclo: 7, tipo: 'O', creditaje: 4 },
+          { codigo: 'IN6025', nombre: 'PLANEAMIENTO Y CONTROL DE INVENTARIOS', ciclo: 7, tipo: 'O', creditaje: 4 },
+          { codigo: 'IN6038', nombre: 'LOGÍSTICA Y DISTRIBUCIÓN INTERNACIONAL', ciclo: 8, tipo: 'O', creditaje: 4 },
+          { codigo: 'IN6044', nombre: 'SIMULACIÓN DE PROCESOS INDUSTRIALES', ciclo: 8, tipo: 'O', creditaje: 4 },
+          { codigo: 'IN7010', nombre: 'LEAN MANUFACTURING Y SIX SIGMA', ciclo: 9, tipo: 'O', creditaje: 4 }
+        ];
+      }
+      if (programaId === 'PROG-ADNI') {
+        return [
+          { codigo: 'AN3005', nombre: 'ECONOMÍA INTERNACIONAL', ciclo: 3, tipo: 'O', creditaje: 4 },
+          { codigo: 'AN4011', nombre: 'FUNDAMENTOS DE COMERCIO EXTERIOR', ciclo: 4, tipo: 'O', creditaje: 4 },
+          { codigo: 'AN5022', nombre: 'GESTIÓN ADUANERA Y ARANCELARIA', ciclo: 5, tipo: 'O', creditaje: 4 },
+          { codigo: 'AN6031', nombre: 'COSTOS Y COTIZACIONES INTERNACIONALES', ciclo: 6, tipo: 'O', creditaje: 4 },
+          { codigo: 'AN6039', nombre: 'CONTRATOS Y MEDIOS DE PAGO GLOBALES', ciclo: 6, tipo: 'O', creditaje: 3 },
+          { codigo: 'AN7014', nombre: 'INTELIGENCIA COMERCIAL INTERNACIONAL', ciclo: 7, tipo: 'O', creditaje: 4 },
+          { codigo: 'AN7026', nombre: 'FINANZAS INTERNACIONALES', ciclo: 7, tipo: 'O', creditaje: 4 },
+          { codigo: 'AN8033', nombre: 'MARKETING INTERNACIONAL', ciclo: 8, tipo: 'O', creditaje: 4 },
+          { codigo: 'AN8042', nombre: 'PLAN DE NEGOCIOS DE EXPORTACIÓN', ciclo: 8, tipo: 'O', creditaje: 4 },
+          { codigo: 'AN9015', nombre: 'NEGOCIACIÓN Y TRATADOS COMERCIALES', ciclo: 9, tipo: 'O', creditaje: 4 }
+        ];
+      }
       const todos = [
         { codigo: 'MA1001', nombre: 'MATEMÁTICA DISCRETA', ciclo: 2, tipo: 'O', creditaje: 4 },
         { codigo: 'IS6011', nombre: 'ALGORÍTMICA Y ESTRUCTURA DE DATOS', ciclo: 3, tipo: 'O', creditaje: 4 },
@@ -3024,11 +3659,15 @@
       const modalidadFiltro = opciones.modalidad || 'todas';
       const cicloFiltro = opciones.ciclo || 'todos';
 
-      // Alumnos de la carrera
+      // Alumnos de la carrera correspondiente a la certificación
+      const certProgNorm = (cert.programa || cert.carrera || '').toLowerCase();
       const alumnos = (db.usuarios || []).filter(u => {
         if (u.rol !== 'alumno') return false;
-        const prog = (u.perfil && u.perfil.programa) || (u.carreras && u.carreras[0]) || '';
-        const matchProg = prog.toLowerCase().includes('sistemas') || prog.toLowerCase().includes(cert.carrera.toLowerCase());
+        const prog = ((u.perfil && u.perfil.programa) || (u.carreras && u.carreras[0]) || '').toLowerCase();
+        const matchProg = prog === certProgNorm
+          || (certProgNorm && prog.includes(certProgNorm))
+          || (certProgNorm && certProgNorm.includes(prog) && prog.length > 5)
+          || (cert.programaId === 'PROG-ISI' && prog.includes('sistemas'));
         if (!matchProg) return false;
         if (modalidadFiltro !== 'todas') {
           const mod = (u.perfil && u.perfil.modalidad) || 'Presencial';
@@ -3256,20 +3895,526 @@
       save(db);
       return { loteId, nuevoLote, emitidos, total: emitidos.length };
     },
+    certificacionesPorPrograma(programaId = 'TODOS') {
+      const db = load();
+      const all = (db.certificacionesProgresivas || []).filter(c => c.gratuito === true || !!c.programaId);
+      if (!programaId || programaId === 'TODOS' || programaId === 'TODAS') {
+        return all;
+      }
+      return all.filter(c => c.programaId === programaId);
+    },
+    evaluarLoteCertificaciones(opciones = {}) {
+      const programaId = opciones.programaId || 'TODOS';
+      const certId = opciones.certificacionId || 'TODOS';
+      const allProgCerts = this.certificacionesPorPrograma(programaId);
+
+      let targetCerts = [];
+      if (certId && certId !== 'TODOS' && certId !== 'TODAS') {
+        const single = this.getCertificacion(certId);
+        if (single) targetCerts = [single];
+      } else {
+        targetCerts = allProgCerts;
+      }
+
+      const documentos = [];
+      const estudiantesMap = new Map();
+      const mencionesMap = new Map();
+      let docSeq = 1;
+
+      targetCerts.forEach(cert => {
+        const evals = this.evaluarAlumnosCertificacion(cert.id, opciones);
+        evals.filter(e => e.apto).forEach(ev => {
+          const docItem = {
+            docTempId: 'DOC-PREV-' + String(docSeq++).padStart(3, '0'),
+            alumnoId: ev.alumnoId,
+            codigo: ev.codigo,
+            nombre: ev.nombre,
+            email: ev.email,
+            dni: ev.dni,
+            programa: ev.programa,
+            programaId: cert.programaId || 'PROG-ISI',
+            ciclo: ev.ciclo,
+            modalidad: ev.modalidad,
+            certificacionId: cert.id,
+            certificacionTitulo: cert.titulo,
+            cicloOtorgamiento: cert.cicloOtorgamiento || 'Ciclo VI',
+            competencia: cert.competencia || cert.area || '',
+            descripcion: cert.descripcion || '',
+            promedio: ev.promedio,
+            cursosTotal: ev.cursosTotal,
+            cursosAprobados: ev.cursosAprobados,
+            cursosDetalle: ev.cursosDetalle
+          };
+          documentos.push(docItem);
+
+          if (!estudiantesMap.has(ev.alumnoId)) {
+            estudiantesMap.set(ev.alumnoId, {
+              alumnoId: ev.alumnoId,
+              codigo: ev.codigo,
+              nombre: ev.nombre,
+              email: ev.email,
+              programa: ev.programa,
+              cantidadCertificaciones: 0
+            });
+          }
+          estudiantesMap.get(ev.alumnoId).cantidadCertificaciones += 1;
+
+          if (!mencionesMap.has(cert.id)) {
+            mencionesMap.set(cert.id, {
+              id: cert.id,
+              titulo: cert.titulo,
+              programa: cert.programa || cert.carrera,
+              programaId: cert.programaId || 'PROG-ISI',
+              cicloOtorgamiento: cert.cicloOtorgamiento || 'Ciclo VI',
+              competencia: cert.competencia || cert.area || '',
+              descripcion: cert.descripcion || '',
+              cursos: cert.cursos || [],
+              cantidadDocumentos: 0
+            });
+          }
+          mencionesMap.get(cert.id).cantidadDocumentos += 1;
+        });
+      });
+
+      return {
+        documentos,
+        totalDocumentos: documentos.length,
+        totalEstudiantes: estudiantesMap.size,
+        estudiantesResumen: Array.from(estudiantesMap.values()),
+        menciones: Array.from(mencionesMap.values()),
+        certificacionesEvaluadas: targetCerts.length
+      };
+    },
+    getFirmantesPorPrograma(programaId) {
+      const progs = this.programasCertificaciones();
+      const prog = progs.find(p => p.id === programaId) || progs[0];
+      const administrativo = {
+        usuario: 'Carlos Mendoza Ríos',
+        cargo: 'Jefatura Operativa de Registros Académicos',
+        firmaId: 'FDM-ADM-0091'
+      };
+      const director = (prog && prog.director) || {
+        usuario: 'Mg. Ricardo Alberto Mendoza Salas',
+        cargo: 'Director de Escuela de Ingeniería de Sistemas e Informática',
+        firmaId: 'FDM-DIR-ISI01'
+      };
+      const decano = (prog && prog.decano) || {
+        usuario: 'Dr. Augusto Salcedo Vílchez',
+        cargo: 'Decano de la Facultad de Ingeniería y Negocios',
+        firmaId: 'FDM-DEC-FIN01'
+      };
+      return {
+        programaId: prog ? prog.id : 'PROG-ISI',
+        programaNombre: prog ? prog.nombre : 'Ingeniería de Sistemas e Informática',
+        facultad: prog ? prog.facultad : 'Facultad de Ingeniería y Negocios',
+        administrativo,
+        director: Object.assign({}, director),
+        decano: Object.assign({}, decano)
+      };
+    },
+    getFirmantesResumen(programaIds) {
+      const progs = this.programasCertificaciones();
+      const ids = Array.isArray(programaIds)
+        ? Array.from(new Set(programaIds.filter(Boolean)))
+        : (programaIds && programaIds !== 'TODOS' ? [programaIds] : []);
+
+      const administrativo = {
+        usuario: 'Carlos Mendoza Ríos',
+        cargo: 'Jefatura Operativa de Registros Académicos',
+        firmaId: 'FDM-ADM-0091'
+      };
+
+      const targetProgs = ids.length > 0
+        ? ids.map(id => progs.find(p => p.id === id)).filter(Boolean)
+        : progs.filter(p => p.certificacionesIds && p.certificacionesIds.length > 0);
+
+      if (targetProgs.length <= 1) {
+        const single = this.getFirmantesPorPrograma(targetProgs[0] ? targetProgs[0].id : 'PROG-ISI');
+        return {
+          esMultiple: false,
+          administrativo,
+          director: Object.assign({ lista: [{ programaId: single.programaId, programa: single.programaNombre, ...single.director }] }, single.director),
+          decano: Object.assign({ lista: [{ facultad: single.facultad, ...single.decano }] }, single.decano)
+        };
+      }
+
+      const directoresLista = [];
+      const dirSeen = new Set();
+      const decanosLista = [];
+      const decSeen = new Set();
+
+      targetProgs.forEach(p => {
+        const f = this.getFirmantesPorPrograma(p.id);
+        if (!dirSeen.has(f.director.firmaId + p.id)) {
+          dirSeen.add(f.director.firmaId + p.id);
+          directoresLista.push({ programaId: p.id, programa: p.nombre, ...f.director });
+        }
+        if (!decSeen.has(f.decano.firmaId)) {
+          decSeen.add(f.decano.firmaId);
+          decanosLista.push({ facultad: p.facultad, ...f.decano });
+        }
+      });
+
+      const directorObj = directoresLista.length === 1
+        ? Object.assign({ lista: directoresLista }, directoresLista[0])
+        : {
+            usuario: `Directores de Carrera (${directoresLista.length} programas)`,
+            cargo: directoresLista.map(d => d.programa).slice(0, 3).join(' · ') + (directoresLista.length > 3 ? ` +${directoresLista.length - 3} más` : ''),
+            firmaId: `FDM-DIR-MULTI-${directoresLista.length}`,
+            lista: directoresLista
+          };
+
+      const decanoObj = decanosLista.length === 1
+        ? Object.assign({ lista: decanosLista }, decanosLista[0])
+        : {
+            usuario: `Decanos de Facultad (${decanosLista.length} facultades)`,
+            cargo: decanosLista.map(d => d.facultad).join(' · '),
+            firmaId: `FDM-DEC-MULTI-${decanosLista.length}`,
+            lista: decanosLista
+          };
+
+      return {
+        esMultiple: true,
+        administrativo,
+        director: directorObj,
+        decano: decanoObj
+      };
+    },
+    loteActivoCertificaciones() {
+      const db = load();
+      if (!db.loteActivoCertificaciones) {
+        db.loteActivoCertificaciones = seed().loteActivoCertificaciones;
+        save(db);
+      }
+      return db.loteActivoCertificaciones;
+    },
+    cancelarLoteActivo() {
+      const db = load();
+      const base = seed();
+      db.loteActivoCertificaciones = base.loteActivoCertificaciones;
+      db.workflowFirmas = base.workflowFirmas;
+      save(db);
+      return { ok: true };
+    },
+    generarLoteParaFirmas(config = {}) {
+      const db = load();
+      const programaId = config.programaId || 'TODOS';
+      const certificacionId = config.certificacionId || 'TODOS';
+      const periodo = config.periodo || '2026-II';
+      const evalRes = this.evaluarLoteCertificaciones({
+        programaId,
+        certificacionId,
+        periodo,
+        modalidad: config.modalidad || 'todas',
+        ciclo: config.ciclo || 'todos',
+        notaMinima: config.notaMinima != null ? Number(config.notaMinima) : 14.0,
+        exigirSinDeuda: config.exigirSinDeuda !== false,
+        omitirYaEmitidos: config.omitirYaEmitidos !== false
+      });
+
+      if (evalRes.totalDocumentos === 0) {
+        return {
+          ok: false,
+          error: 'No se encontraron estudiantes aptos con los criterios seleccionados para generar documentos.'
+        };
+      }
+
+      const progObj = (db.programasCertificaciones || []).find(p => p.id === programaId);
+      const certObj = (certificacionId !== 'TODOS' && certificacionId !== 'TODAS')
+        ? (db.certificacionesProgresivas || []).find(c => c.id === certificacionId)
+        : null;
+
+      const programasInvolucrados = Array.from(new Set(evalRes.documentos.map(d => d.programaId).filter(Boolean)));
+      const firmantesResumen = this.getFirmantesResumen(programasInvolucrados);
+
+      // Crear subLotes independientes por cada Programa Académico (cada Director de Carrera y Decano firma solo su programa)
+      const subLotes = programasInvolucrados.map(pId => {
+        const docsProg = evalRes.documentos.filter(d => d.programaId === pId);
+        const estUnicos = new Set(docsProg.map(d => d.alumnoId)).size;
+        const mencProg = (evalRes.menciones || []).filter(m => m.programaId === pId);
+        const fProg = this.getFirmantesPorPrograma(pId);
+        return {
+          programaId: pId,
+          programaNombre: fProg.programaNombre,
+          facultad: fProg.facultad,
+          estado: 'en_firmas', // 'en_firmas' | 'listo_envio' | 'enviado'
+          totalDocumentos: docsProg.length,
+          totalEstudiantes: estUnicos,
+          menciones: mencProg,
+          fechaEnvio: null,
+          firmas: {
+            administrativo: {
+              aprobado: false,
+              fecha: null,
+              hora: null,
+              usuario: fProg.administrativo.usuario,
+              cargo: fProg.administrativo.cargo,
+              firmaId: fProg.administrativo.firmaId
+            },
+            director: {
+              aprobado: false,
+              fecha: null,
+              hora: null,
+              usuario: fProg.director.usuario,
+              cargo: fProg.director.cargo,
+              firmaId: fProg.director.firmaId
+            },
+            decano: {
+              aprobado: false,
+              fecha: null,
+              hora: null,
+              usuario: fProg.decano.usuario,
+              cargo: fProg.decano.cargo,
+              firmaId: fProg.decano.firmaId
+            }
+          }
+        };
+      });
+
+      const loteNum = (db.lotesEmision || []).length + 1;
+      const sufijo = programaId === 'TODOS' ? 'ALL' : programaId.replace('PROG-', '');
+      const loteId = `LOTE-${periodo}-${sufijo}-${String(loteNum).padStart(2, '0')}`;
+      const now = new Date();
+      const fechaGeneracion = now.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+        + ' ' + now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) + ' hrs';
+
+      const nuevoLoteActivo = {
+        estado: 'en_firmas',
+        id: loteId,
+        origen: config.origen || 'manual',
+        programacionId: config.programacionId || null,
+        programacionNombre: config.programacionNombre || null,
+        programaId,
+        programaNombre: programaId === 'TODOS'
+          ? 'Todos los programas académicos'
+          : (progObj ? progObj.nombre : 'Ingeniería de Sistemas e Informática'),
+        programasInvolucrados,
+        firmantesResumen,
+        subLotes,
+        certificacionId,
+        certificacionTitulo: (certificacionId === 'TODOS' || certificacionId === 'TODAS')
+          ? `Todas las certificaciones (${evalRes.menciones.length} menciones)`
+          : (certObj ? certObj.titulo : 'Certificación de Conocimiento'),
+        periodo,
+        modalidad: config.modalidad || 'todas',
+        ciclo: config.ciclo || 'todos',
+        reglas: {
+          notaMinima: config.notaMinima != null ? Number(config.notaMinima) : 14.0,
+          exigirSinDeuda: config.exigirSinDeuda !== false,
+          omitirYaEmitidos: config.omitirYaEmitidos !== false,
+          despachoCorreo: config.despachoCorreo !== false
+        },
+        fechaGeneracion,
+        fechaEnvio: null,
+        totalDocumentos: evalRes.totalDocumentos,
+        totalEstudiantes: evalRes.totalEstudiantes,
+        menciones: evalRes.menciones,
+        documentos: evalRes.documentos
+      };
+
+      db.loteActivoCertificaciones = nuevoLoteActivo;
+      db.workflowFirmas = subLotes[0] ? Object.assign({}, subLotes[0].firmas) : seed().workflowFirmas;
+
+      save(db);
+      return { ok: true, lote: nuevoLoteActivo, wf: db.workflowFirmas };
+    },
+    enviarLoteFirmado(programaIdOpcional = null) {
+      const db = load();
+      const lote = db.loteActivoCertificaciones;
+
+      if (!lote || !Array.isArray(lote.subLotes) || lote.subLotes.length === 0) {
+        return { ok: false, error: 'No existe un lote activo listo para enviar.' };
+      }
+
+      const subLotesListos = lote.subLotes.filter(sl =>
+        sl.estado === 'listo_envio' && (!programaIdOpcional || sl.programaId === programaIdOpcional)
+      );
+
+      if (subLotesListos.length === 0) {
+        return { ok: false, error: 'Ningún programa cuenta aún con las 3 firmas completas para ser enviado.' };
+      }
+
+      const fechaNow = new Date().toISOString().slice(0, 10);
+      const fechaHoraNow = new Date().toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+        + ' ' + new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) + ' hrs';
+
+      const readyProgIds = new Set(subLotesListos.map(sl => sl.programaId));
+      const docsAEnviar = (lote.documentos || []).filter(d => readyProgIds.has(d.programaId));
+      const emitidos = [];
+
+      docsAEnviar.forEach((docItem, idx) => {
+        const sl = subLotesListos.find(x => x.programaId === docItem.programaId);
+        const fSl = sl.firmas;
+        const fechaAdm = fSl.administrativo.fecha + (fSl.administrativo.hora ? ' ' + fSl.administrativo.hora : '');
+        const fechaDir = fSl.director.fecha + (fSl.director.hora ? ' ' + fSl.director.hora : '');
+        const fechaDec = fSl.decano.fecha + (fSl.decano.hora ? ' ' + fSl.decano.hora : '');
+
+        const alumno = (db.usuarios || []).find(u => u.id === docItem.alumnoId);
+        const firmasDoc = [
+          { orden: 1, rol: 'Administrativo', nombre: fSl.administrativo.usuario, cargo: fSl.administrativo.cargo, fecha: fechaAdm, firmado: true, firmaId: fSl.administrativo.firmaId },
+          { orden: 2, rol: 'Director de Carrera', nombre: fSl.director.usuario, cargo: fSl.director.cargo, fecha: fechaDir, firmado: true, firmaId: fSl.director.firmaId },
+          { orden: 3, rol: 'Decano', nombre: fSl.decano.usuario, cargo: fSl.decano.cargo, fecha: fechaDec, firmado: true, firmaId: fSl.decano.firmaId }
+        ];
+        const solId = '2026.' + String(81000 + Math.floor(Math.random() * 18000) + idx);
+        const nuevaSol = {
+          id: solId,
+          ticket: solId,
+          sedeCodigo: '7803-2',
+          sede: '7803-2 - Jr. Larrabure y Unanue 110 Santa Beatriz, Lima',
+          institucion: 'Universidad Norbert Wiener',
+          tramiteId: 'T-010',
+          tramiteNombre: 'Certificación de Conocimiento: ' + docItem.certificacionTitulo,
+          certificacionId: docItem.certificacionId,
+          certificacionTitulo: docItem.certificacionTitulo,
+          cicloOtorgamiento: docItem.cicloOtorgamiento || 'Ciclo VI',
+          carrera: docItem.programa,
+          periodo: lote.periodo,
+          seccion: (docItem.ciclo || 8) + 'SI01',
+          alumnoId: docItem.alumnoId,
+          alumnoCodigo: docItem.codigo,
+          alumnoNombre: docItem.nombre,
+          alumnoDni: docItem.dni || (alumno && alumno.dni) || '',
+          alumnoEmail: docItem.email,
+          alumnoTelefono: (alumno && alumno.telefono) || '945112233',
+          alumnoCelular: (alumno && alumno.celular) || '51945112233',
+          estado: 'Emitido',
+          activo: true,
+          fecha: fechaNow,
+          fechaHora: fechaHoraNow,
+          costo: 0.00,
+          conceptoCodigo: '01020120',
+          origen: lote.origen === 'programada' ? 'Emisión Masiva Programada - Gratuita' : 'Emisión Masiva Admin - Gratuita',
+          loteId: lote.id,
+          firmas: firmasDoc,
+          pago: {
+            estado: 'exonerado',
+            obligacionGenerada: false,
+            monto: 0.00,
+            metodo: 'Gratuito - Emisión Institucional Masiva',
+            carrera: docItem.programa,
+            nroDocumento: 'GRATUITO-MASIVO-' + solId,
+            operacion: 'INST-2026-CP-' + solId
+          },
+          detalle: `Emisión masiva institucional gratuita de Certificación de Conocimiento (${docItem.certificacionTitulo}) por cierre de ciclo ${lote.periodo}.`,
+          requisitos: [],
+          proceso: [
+            { orden: 1, area: 'Registros Académicos', plazoHoras: 0, diasRetraso: 0, observacionInterna: `Emisión masiva refrendada por ${fSl.administrativo.usuario}, ${fSl.director.usuario} y ${fSl.decano.usuario}.`, estado: 'Atendido', fechaAtencion: fechaNow }
+          ],
+          mensajeSolicitante: `Tu ${docItem.certificacionTitulo} ha sido emitida de forma gratuita institucional por cierre de ciclo con firma digital refrendada por Administrativo, Director de Carrera y Decano de Facultad, y enviada a tu correo institucional ${docItem.email}. Ya puedes visualizarla y descargarla en 'Mis documentos'.`,
+          historial: [
+            {
+              fecha: fechaHoraNow,
+              estado: 'Emitido',
+              nota: `Emisión masiva institucional gratuita de Certificación de Conocimiento (${docItem.certificacionTitulo}) por cierre de ciclo ${lote.periodo}. Firmas refrendadas: ${fSl.administrativo.usuario}, ${fSl.director.usuario} y ${fSl.decano.usuario}. Notificado a correo institucional ${docItem.email}.`,
+              usuario: fSl.administrativo.usuario + ' (Registros Académicos)'
+            }
+          ]
+        };
+        db.solicitudes.unshift(nuevaSol);
+        emitidos.push(nuevaSol);
+      });
+
+      if (!db.lotesEmision) db.lotesEmision = [];
+      const uniqueEstEnviados = new Set(docsAEnviar.map(d => d.alumnoId)).size;
+      const isSingleProgDispatch = subLotesListos.length === 1;
+      const slRef = subLotesListos[0];
+      const loteRegistroId = (lote.subLotes.length > 1 && isSingleProgDispatch)
+        ? `${lote.id}-${slRef.programaId.replace('PROG-', '')}`
+        : (lote.subLotes.length > 1 && subLotesListos.length < lote.subLotes.length ? `${lote.id}-P${subLotesListos.length}` : lote.id);
+
+      const firmasHist = isSingleProgDispatch ? [
+        { orden: 1, rol: 'Administrativo', nombre: slRef.firmas.administrativo.usuario, cargo: slRef.firmas.administrativo.cargo, fecha: slRef.firmas.administrativo.fecha, firmado: true, firmaId: slRef.firmas.administrativo.firmaId },
+        { orden: 2, rol: 'Director de Carrera', nombre: slRef.firmas.director.usuario, cargo: slRef.firmas.director.cargo, fecha: slRef.firmas.director.fecha, firmado: true, firmaId: slRef.firmas.director.firmaId },
+        { orden: 3, rol: 'Decano', nombre: slRef.firmas.decano.usuario, cargo: slRef.firmas.decano.cargo, fecha: slRef.firmas.decano.fecha, firmado: true, firmaId: slRef.firmas.decano.firmaId }
+      ] : [
+        { orden: 1, rol: 'Administrativo', nombre: slRef.firmas.administrativo.usuario, cargo: slRef.firmas.administrativo.cargo, fecha: slRef.firmas.administrativo.fecha, firmado: true, firmaId: slRef.firmas.administrativo.firmaId },
+        { orden: 2, rol: 'Directores de Carrera', nombre: subLotesListos.map(s => s.firmas.director.usuario).join(' / '), cargo: `${subLotesListos.length} Programas Académicos`, fecha: fechaHoraNow, firmado: true, firmaId: `FDM-DIR-MULTI-${subLotesListos.length}` },
+        { orden: 3, rol: 'Decanos de Facultad', nombre: Array.from(new Set(subLotesListos.map(s => s.firmas.decano.usuario))).join(' / '), cargo: 'Decanatos de Facultad', fecha: fechaHoraNow, firmado: true, firmaId: `FDM-DEC-MULTI` }
+      ];
+
+      const mencionesEnviadas = subLotesListos.reduce((acc, s) => acc.concat(s.menciones || []), []);
+      const nuevoLote = {
+        id: loteRegistroId,
+        fecha: new Date().toISOString().slice(0, 19).replace('T', ' '),
+        fechaFormato: fechaHoraNow,
+        programa: isSingleProgDispatch ? slRef.programaNombre : subLotesListos.map(s => s.programaNombre).join(', '),
+        programaId: isSingleProgDispatch ? slRef.programaId : 'TODOS',
+        certificacionId: mencionesEnviadas.length === 1 ? mencionesEnviadas[0].id : 'TODOS',
+        certificacionTitulo: mencionesEnviadas.length === 1 ? mencionesEnviadas[0].titulo : `Todas las certificaciones (${mencionesEnviadas.length} menciones)`,
+        cicloOtorgamiento: mencionesEnviadas.length === 1 ? mencionesEnviadas[0].cicloOtorgamiento : `${mencionesEnviadas.length} menciones`,
+        periodo: lote.periodo,
+        totalAlumnos: uniqueEstEnviados,
+        totalDocumentos: emitidos.length,
+        tasaEntrega: `100% (${emitidos.length}/${emitidos.length})`,
+        canalDespacho: 'Correo Institucional (@uwiener.edu.pe)',
+        estado: 'Despachado',
+        usuario: slRef.firmas.administrativo.usuario + ' (Registros Académicos)',
+        tipo: lote.origen === 'programada' ? 'Cierre Programado Masivo Gratuito' : 'Cierre de Ciclo Masivo Gratuito',
+        menciones: mencionesEnviadas,
+        firmas: firmasHist,
+        alumnosEmitidos: emitidos.map(e => ({
+          codigo: e.alumnoCodigo,
+          nombre: e.alumnoNombre,
+          email: e.alumnoEmail,
+          programa: e.carrera,
+          certificacionTitulo: e.certificacionTitulo,
+          folio: e.id,
+          fecha: fechaHoraNow
+        }))
+      };
+      db.lotesEmision.unshift(nuevoLote);
+
+      // Marcar solo los subLotes listos como enviados
+      subLotesListos.forEach(sl => {
+        sl.estado = 'enviado';
+        sl.fechaEnvio = fechaHoraNow;
+      });
+
+      const pendientes = lote.subLotes.filter(sl => sl.estado !== 'enviado');
+      const aunListos = lote.subLotes.filter(sl => sl.estado === 'listo_envio');
+
+      if (pendientes.length === 0) {
+        lote.estado = 'enviado';
+        lote.fechaEnvio = fechaHoraNow;
+        if (lote.programacionId && Array.isArray(db.programacionesEmision)) {
+          const prog = db.programacionesEmision.find(p => p.id === lote.programacionId);
+          if (prog) {
+            prog.estado = 'Completado';
+            prog.fechaUltimaEjecucion = fechaHoraNow;
+            prog.ultimoLoteId = lote.id;
+          }
+        }
+      } else {
+        lote.estado = aunListos.length > 0 ? 'listo_envio' : 'en_firmas';
+        db.workflowFirmas = Object.assign({}, pendientes[0].firmas);
+      }
+
+      save(db);
+      return {
+        ok: true,
+        loteId: loteRegistroId,
+        nuevoLote,
+        emitidos,
+        totalDocumentos: emitidos.length,
+        totalEstudiantes: uniqueEstEnviados,
+        programasEnviados: subLotesListos.map(s => s.programaNombre),
+        programasRestantes: pendientes.length
+      };
+    },
     resetCertificaciones() {
       const db = load();
-      // Eliminar solicitudes generadas por emisión masiva gratuita reciente
       db.solicitudes = (db.solicitudes || []).filter(s => {
-        if (s.id === '2026.11024') return true; // Mantener la de Sebastián para regla de duplicidad
-        if (s.origen === 'Emisión Masiva Admin - Gratuita' && !s.loteId?.startsWith('LOTE-2026-I-ISI-')) return false;
+        if (s.id === '2026.11024') return true;
+        if ((s.origen === 'Emisión Masiva Admin - Gratuita' || s.origen === 'Emisión Masiva Programada - Gratuita') && !s.loteId?.startsWith('LOTE-2026-I-ISI-')) return false;
         return true;
       });
-      // Restaurar lotes y programaciones base de seed
-      db.lotesEmision = seed().lotesEmision;
-      db.programacionesEmision = seed().programacionesEmision;
-      db.workflowFirmas = seed().workflowFirmas;
+      const base = seed();
+      db.lotesEmision = base.lotesEmision;
+      db.programacionesEmision = base.programacionesEmision;
+      db.workflowFirmas = base.workflowFirmas;
+      db.loteActivoCertificaciones = base.loteActivoCertificaciones;
       save(db);
-      return { ok: true, message: 'Data de emisión masiva reiniciada a valores base' };
+      return { ok: true, message: 'Data de emisión masiva reiniciada a Fase 1 (valores base)' };
     },
     workflowFirmas() {
       const db = load();
@@ -3279,16 +4424,35 @@
       }
       return db.workflowFirmas;
     },
-    aprobarPasoWorkflow(rol, infoCustom) {
+    aprobarPasoWorkflow(rol, opts = {}) {
       const db = load();
-      if (!db.workflowFirmas) db.workflowFirmas = seed().workflowFirmas;
-      const wf = db.workflowFirmas;
+      const lote = db.loteActivoCertificaciones;
 
+      if (!lote || lote.estado === 'sin_ejecutar' || !Array.isArray(lote.subLotes) || lote.subLotes.length === 0) {
+        return { ok: false, error: 'Primero debe ejecutar la emisión (manual o programada) para generar los documentos y habilitar las firmas.' };
+      }
+      if (lote.estado === 'enviado') {
+        return { ok: false, error: 'Este lote ya fue firmado y enviado a los estudiantes.' };
+      }
+
+      const targetProgId = opts && opts.programaId;
+      const subLote = targetProgId
+        ? lote.subLotes.find(sl => sl.programaId === targetProgId)
+        : (lote.subLotes.find(sl => sl.estado === 'en_firmas') || lote.subLotes[0]);
+
+      if (!subLote) {
+        return { ok: false, error: 'Programa académico no encontrado en el lote activo.' };
+      }
+      if (subLote.estado === 'enviado') {
+        return { ok: false, error: `Las certificaciones de ${subLote.programaNombre} ya fueron enviadas.` };
+      }
+
+      const wf = subLote.firmas;
       if (rol === 'director' && !wf.administrativo?.aprobado) {
-        return { ok: false, error: 'El Administrativo debe aprobar y refrendar primero (Paso 1).' };
+        return { ok: false, error: `El Administrativo debe aprobar y refrendar primero ${subLote.programaNombre} (Paso 1).` };
       }
       if (rol === 'decano' && !wf.director?.aprobado) {
-        return { ok: false, error: 'El Director debe aprobar y refrendar antes del Decano (Paso 2).' };
+        return { ok: false, error: `El Director de Carrera de ${subLote.programaNombre} debe firmar antes del Decano (Paso 2).` };
       }
 
       const now = new Date();
@@ -3299,41 +4463,45 @@
         wf[rol].aprobado = true;
         wf[rol].fecha = fechaStr;
         wf[rol].hora = horaStr;
-        if (infoCustom && infoCustom.usuario) wf[rol].usuario = infoCustom.usuario;
-        if (infoCustom && infoCustom.cargo) wf[rol].cargo = infoCustom.cargo;
+
+        if (wf.administrativo?.aprobado && wf.director?.aprobado && wf.decano?.aprobado) {
+          subLote.estado = 'listo_envio';
+        }
+
+        // Recalcular estado global del lote (Opción A: listo_envio en cuanto >= 1 programa llega a 3/3)
+        const hayListos = lote.subLotes.some(sl => sl.estado === 'listo_envio');
+        lote.estado = hayListos ? 'listo_envio' : 'en_firmas';
+        db.workflowFirmas = Object.assign({}, subLote.firmas);
+
         save(db);
-        return { ok: true, wf: db.workflowFirmas };
+        return { ok: true, wf: subLote.firmas, subLote, lote };
       }
       return { ok: false, error: 'Rol no válido en el workflow.' };
     },
-    reiniciarWorkflowFirmas() {
+    reiniciarWorkflowFirmas(programaIdOpcional = null) {
       const db = load();
-      db.workflowFirmas = {
-        administrativo: {
-          aprobado: false,
-          fecha: null,
-          hora: null,
-          usuario: 'Carlos Mendoza Ríos',
-          cargo: 'Jefatura Operativa de Registros Académicos',
-          firmaId: 'FDM-ADM-0091'
-        },
-        director: {
-          aprobado: false,
-          fecha: null,
-          hora: null,
-          usuario: 'Dr. Miguel Angel Faustor Müller',
-          cargo: 'Director de Registros y Asuntos Académicos',
-          firmaId: 'FDM-DIR-6119'
-        },
-        decano: {
-          aprobado: false,
-          fecha: null,
-          hora: null,
-          usuario: 'Dr. Augusto Salcedo Vílchez',
-          cargo: 'Decano de la Facultad de Ingeniería y Negocios',
-          firmaId: 'FDM-DEC-3302'
-        }
-      };
+      const lote = db.loteActivoCertificaciones;
+      if (lote && Array.isArray(lote.subLotes) && lote.subLotes.length > 0) {
+        lote.subLotes.forEach(sl => {
+          if (sl.estado === 'enviado') return;
+          if (programaIdOpcional && sl.programaId !== programaIdOpcional) return;
+          sl.estado = 'en_firmas';
+          ['administrativo', 'director', 'decano'].forEach(r => {
+            if (sl.firmas && sl.firmas[r]) {
+              sl.firmas[r].aprobado = false;
+              sl.firmas[r].fecha = null;
+              sl.firmas[r].hora = null;
+            }
+          });
+        });
+        const hayListos = lote.subLotes.some(sl => sl.estado === 'listo_envio');
+        const todosEnviados = lote.subLotes.every(sl => sl.estado === 'enviado');
+        lote.estado = todosEnviados ? 'enviado' : (hayListos ? 'listo_envio' : 'en_firmas');
+        const firstActive = lote.subLotes.find(sl => sl.estado !== 'enviado') || lote.subLotes[0];
+        db.workflowFirmas = Object.assign({}, firstActive.firmas);
+      } else {
+        db.workflowFirmas = seed().workflowFirmas;
+      }
       save(db);
       return db.workflowFirmas;
     }

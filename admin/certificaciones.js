@@ -10,27 +10,39 @@ function getSvgExecIcon(size = 18, fill = 'currentColor') {
 
 // Estado local de la vista
 let activeTab = 'configurador'; // 'configurador' | 'programacion'
-let selectedProgramId = 'PROG-ISI';
-let selectedCertId = 'CP-ISI-01';
+let selectedProgramId = 'TODOS';
+let selectedCertId = 'TODOS';
+let selectedMallaCertId = 'CP-ISI-01';
 let selectedPeriodo = '2026-II';
 let selectedModalidad = 'todas';
 let selectedCiclo = 'todos';
 
-// Workflow de Aprobación Institucional y Firmas Digitales (Administrativo -> Director -> Decano)
+// Workflow de Aprobación Institucional y Firmas Digitales (Administrativo -> Director de Carrera -> Decano)
 let workflowFirmas = DB.workflowFirmas();
-let activeWorkflowRole = workflowFirmas.director?.aprobado ? 'decano' : (workflowFirmas.administrativo?.aprobado ? 'director' : 'administrativo');
+let activeWorkflowRole = (window.CERT_UI && CERT_UI.getActor && CERT_UI.getActor()) || 'administrativo';
+let selectedWorkflowProgId = 'PROG-ISI';
+
+function getActiveActorRole() {
+  return activeWorkflowRole || (window.CERT_UI && CERT_UI.getActor && CERT_UI.getActor()) || 'administrativo';
+}
 
 function setWorkflowRole(rol) {
   activeWorkflowRole = rol;
   renderPage();
 }
 
-function aprobarPasoWorkflow(rol) {
-  const res = DB.aprobarPasoWorkflow(rol);
+function setWorkflowProg(progId) {
+  selectedWorkflowProgId = progId;
+  renderPage();
+}
+
+function aprobarPasoWorkflow(rol, progId) {
+  const targetProg = progId || selectedWorkflowProgId;
+  const res = DB.aprobarPasoWorkflow(rol, { programaId: targetProg });
   if (!res.ok) {
     APP.toast({
       icon: 'warn',
-      title: 'Orden de Refrendo Requerido',
+      title: 'Refrendo no disponible',
       body: res.error
     });
     return;
@@ -39,29 +51,45 @@ function aprobarPasoWorkflow(rol) {
   workflowFirmas = DB.workflowFirmas();
   if (rol === 'administrativo') activeWorkflowRole = 'director';
   else if (rol === 'director') activeWorkflowRole = 'decano';
+  else if (rol === 'decano') activeWorkflowRole = 'administrativo';
 
-  const cargoMap = {
-    administrativo: 'Administrativo (Registros Académicos)',
-    director: 'Director de Escuela y Registros',
-    decano: 'Decano de la Facultad'
-  };
-
+  const sl = res.subLote;
+  const cargoTxt = (res.wf && res.wf[rol] && res.wf[rol].cargo) || rol;
+  const slReady = sl && sl.estado === 'listo_envio';
   APP.toast({
     icon: 'ok',
-    title: 'Firma Digital Registrada',
-    body: `Firma de ${cargoMap[rol]} refrendada para la emisión masiva.`
+    title: slReady ? '3/3 Firmas Completadas' : 'Firma Digital Registrada',
+    body: slReady
+      ? `Firma de ${cargoTxt} refrendada. Ya puedes enviar las ${sl.totalDocumentos} certificaciones de ${sl.programaNombre}.`
+      : `Firma de ${cargoTxt} refrendada para ${sl ? sl.programaNombre : 'el lote activo'}.`
   });
 
   renderPage();
 }
 
-function reiniciarWorkflowFirmas() {
-  workflowFirmas = DB.reiniciarWorkflowFirmas();
+function cancelarLoteEnCurso() {
+  const lote = DB.loteActivoCertificaciones();
+  if (!lote || lote.estado === 'sin_ejecutar') return;
+  if (confirm(`¿Deseas cancelar el lote en curso ${lote.id} para volver a configurar y ejecutar una nueva emisión?`)) {
+    DB.cancelarLoteActivo();
+    workflowFirmas = DB.workflowFirmas();
+    activeWorkflowRole = 'administrativo';
+    APP.toast({
+      icon: 'info',
+      title: 'Lote cancelado',
+      body: 'El lote fue descartado. Ya puedes ajustar la configuración y volver a ejecutar o programar.'
+    });
+    renderPage();
+  }
+}
+
+function reiniciarWorkflowFirmas(progId) {
+  workflowFirmas = DB.reiniciarWorkflowFirmas(progId || selectedWorkflowProgId);
   activeWorkflowRole = 'administrativo';
   APP.toast({
     icon: 'info',
-    title: 'Proceso de Firmas Reiniciado',
-    body: 'El flujo de firmas ahora requiere la aprobación secuencial desde el Administrativo (Paso 1).'
+    title: 'Firmas del Programa Reiniciadas',
+    body: 'El flujo de firmas de este programa volvió al Paso 1 (Administrativo).'
   });
   renderPage();
 }
@@ -114,8 +142,17 @@ function toggleMalla() {
   renderPage();
 }
 
+function getMallaTargetCertId() {
+  return (selectedCertId && selectedCertId !== 'TODOS') ? selectedCertId : selectedMallaCertId;
+}
+
+function setMallaCert(certId) {
+  selectedMallaCertId = certId;
+  renderPage();
+}
+
 function quitarCursoCertificacion(codigoCurso) {
-  const cert = DB.getCertificacion(selectedCertId);
+  const cert = DB.getCertificacion(getMallaTargetCertId());
   if (!cert) return;
 
   if ((cert.cursos || []).length <= 1) {
@@ -138,11 +175,11 @@ function quitarCursoCertificacion(codigoCurso) {
 }
 
 function abrirModalAgregarCurso() {
-  const cert = DB.getCertificacion(selectedCertId);
+  const cert = DB.getCertificacion(getMallaTargetCertId());
   if (!cert) return;
 
   const cursosActuales = (cert.cursos || []).map(c => c.codigo);
-  const catalogoCompleto = DB.cursosDisponiblesMalla ? DB.cursosDisponiblesMalla(selectedProgramId) : [];
+  const catalogoCompleto = DB.cursosDisponiblesMalla ? DB.cursosDisponiblesMalla(cert.programaId || 'PROG-ISI') : [];
   const disponibles = catalogoCompleto.filter(c => !cursosActuales.includes(c.codigo));
 
   APP.openModal(`
@@ -216,10 +253,10 @@ function filtrarCursosDisponibles(query) {
 }
 
 function agregarCursoCertificacion(codigoCurso) {
-  const cert = DB.getCertificacion(selectedCertId);
+  const cert = DB.getCertificacion(getMallaTargetCertId());
   if (!cert) return;
 
-  const catalogo = DB.cursosDisponiblesMalla ? DB.cursosDisponiblesMalla(selectedProgramId) : [];
+  const catalogo = DB.cursosDisponiblesMalla ? DB.cursosDisponiblesMalla(cert.programaId || 'PROG-ISI') : [];
   const cursoToAdd = catalogo.find(c => c.codigo === codigoCurso);
   if (!cursoToAdd) return;
 
@@ -248,17 +285,22 @@ function agregarCursoCertificacion(codigoCurso) {
 
 function onProgramChange(progId) {
   selectedProgramId = progId;
-  const prog = (DB.programasCertificaciones() || []).find(p => p.id === progId);
-  if (prog && prog.certificacionesIds && prog.certificacionesIds.length > 0) {
-    selectedCertId = prog.certificacionesIds[0];
-  } else {
-    selectedCertId = 'CP-ISI-01';
+  selectedCertId = 'TODOS';
+  if (progId && progId !== 'TODOS') {
+    selectedWorkflowProgId = progId;
+  }
+  const certsProg = DB.certificacionesPorPrograma ? DB.certificacionesPorPrograma(progId) : [];
+  if (certsProg.length > 0) {
+    selectedMallaCertId = certsProg[0].id;
   }
   renderPage();
 }
 
 function onCertChange(certId) {
   selectedCertId = certId;
+  if (certId !== 'TODOS') {
+    selectedMallaCertId = certId;
+  }
   renderPage();
 }
 
@@ -371,64 +413,46 @@ function verDetalleLote(loteId) {
         </div>
         <div>
           <div class="audit-meta-lbl">Total Emitidos / Despacho</div>
-          <div class="audit-meta-val-success">${lote.totalAlumnos} alumnos · ${lote.tasaEntrega || '100%'}</div>
+          <div class="audit-meta-val-success">${lote.totalDocumentos || lote.totalAlumnos} cert. · ${lote.totalAlumnos} alumnos (${lote.tasaEntrega || '100%'})</div>
         </div>
       </div>
 
       <!-- Firmas Institucionales Registradas en este Lote (Circuito Oficial de 3 Instancias) -->
-      <div class="audit-signatures-box">
-        <div class="audit-signatures-title">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0F848F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
-          <span>Firmas Institucionales Registradas en este Lote (Circuito Oficial de 3 Instancias)</span>
-        </div>
-        <div class="audit-signatures-grid">
-          <div class="audit-signature-item">
-            <div class="audit-sig-top">
-              <span class="audit-sig-step">Paso 1 · Operador</span>
-              <span class="audit-sig-badge ok">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Firmado</span>
-              </span>
+      ${(() => {
+        const firmasAud = (lote.firmas && lote.firmas.length === 3) ? lote.firmas : [
+          { orden: 1, rol: 'Administrativo', nombre: 'Carlos Mendoza Ríos', cargo: 'Jefatura Operativa de Registros Académicos', firmaId: 'FDM-ADM-0091', fecha: fechaFmt },
+          { orden: 2, rol: 'Director de Carrera', nombre: 'Mg. Ricardo Alberto Mendoza Salas', cargo: 'Director de Escuela Profesional', firmaId: 'FDM-DIR-ISI01', fecha: fechaFmt },
+          { orden: 3, rol: 'Decano', nombre: 'Dr. Augusto Salcedo Vílchez', cargo: 'Decano de Facultad', firmaId: 'FDM-DEC-FIN01', fecha: fechaFmt }
+        ];
+        const stepLabels = ['Paso 1 · Operador', 'Paso 2 · Carrera', 'Paso 3 · Decanato'];
+        return `
+          <div class="audit-signatures-box">
+            <div class="audit-signatures-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0F848F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+              <span>Firmas Institucionales Registradas en este Lote (Circuito Oficial de 3 Instancias)</span>
             </div>
-            <div class="audit-sig-name">Carlos Mendoza Ríos</div>
-            <div class="audit-sig-cargo">Jefatura Operativa de Registros Académicos</div>
-            <div class="audit-sig-meta">
-              <span class="audit-sig-id mono">ID: FDM-ADM-0091</span>
-              <span class="audit-sig-date">Refrendado el ${fechaFmt}</span>
-            </div>
-          </div>
-          <div class="audit-signature-item">
-            <div class="audit-sig-top">
-              <span class="audit-sig-step">Paso 2 · Dirección</span>
-              <span class="audit-sig-badge ok">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Firmado</span>
-              </span>
-            </div>
-            <div class="audit-sig-name">Dr. Miguel Angel Faustor Müller</div>
-            <div class="audit-sig-cargo">Director de Registros y Asuntos Académicos</div>
-            <div class="audit-sig-meta">
-              <span class="audit-sig-id mono">ID: FDM-DIR-6119</span>
-              <span class="audit-sig-date">Refrendado el ${fechaFmt}</span>
+            <div class="audit-signatures-grid">
+              ${firmasAud.map((f, i) => `
+                <div class="audit-signature-item">
+                  <div class="audit-sig-top">
+                    <span class="audit-sig-step">${stepLabels[i] || ('Paso ' + (i + 1))}</span>
+                    <span class="audit-sig-badge ok">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                      <span>Firmado</span>
+                    </span>
+                  </div>
+                  <div class="audit-sig-name">${f.nombre}</div>
+                  <div class="audit-sig-cargo">${f.cargo || f.rol}</div>
+                  <div class="audit-sig-meta">
+                    <span class="audit-sig-id mono">ID: ${f.firmaId || 'FDM-WIENER'}</span>
+                    <span class="audit-sig-date">Refrendado el ${f.fecha || fechaFmt}</span>
+                  </div>
+                </div>
+              `).join('')}
             </div>
           </div>
-          <div class="audit-signature-item">
-            <div class="audit-sig-top">
-              <span class="audit-sig-step">Paso 3 · Decanato</span>
-              <span class="audit-sig-badge ok">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Firmado</span>
-              </span>
-            </div>
-            <div class="audit-sig-name">Dr. Augusto Salcedo Vílchez</div>
-            <div class="audit-sig-cargo">Decano de la Facultad de Ingeniería y Negocios</div>
-            <div class="audit-sig-meta">
-              <span class="audit-sig-id mono">ID: FDM-DEC-3302</span>
-              <span class="audit-sig-date">Refrendado el ${fechaFmt}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+        `;
+      })()}
 
       <h4 class="audit-section-title">
         <span>Estudiantes acreditados con firma electrónica en este lote:</span>
@@ -442,7 +466,7 @@ function verDetalleLote(loteId) {
             <tr>
               <th class="th-folio">N° Folio / Sol.</th>
               <th class="th-student">Estudiante Acreditado</th>
-              <th class="th-email">Correo Institucional</th>
+              <th class="th-email">Certificación / Correo</th>
               <th class="th-center-fixed">Fecha y Firma</th>
               <th class="th-status-fixed">Estado Emisión</th>
               <th class="th-profile-fixed">Perfil Alumno</th>
@@ -459,13 +483,17 @@ function verDetalleLote(loteId) {
               const cod = alu.codigo || ('202' + (idx + 1) + '100' + (idx + 120));
               const nom = alu.nombre || (typeof alu === 'string' ? alu : 'Estudiante Regular');
               const mail = alu.email || ('a' + cod + '@uwiener.edu.pe');
+              const certNom = alu.certificacionTitulo || lote.certificacionTitulo;
               const fol = alu.folio || ('2026.' + (11024 + idx));
               const fch = alu.fecha || lote.fechaFormato || lote.fecha;
               return `
                 <tr>
                   <td class="td-folio-val">${fol}</td>
                   <td><b>${nom}</b><div class="student-cod-sub">Cód: ${cod}</div></td>
-                  <td><span class="email-mono-text">${mail}</span></td>
+                  <td>
+                    <div style="font-size:12px;font-weight:600;color:#0F172A;">${certNom}</div>
+                    <span class="email-mono-text" style="font-size:11.5px;">${mail}</span>
+                  </td>
                   <td class="date-muted-center">${fch}</td>
                   <td class="td-center-nowrap">
                     <span class="pill ok pill-emitido-sm">
@@ -652,13 +680,27 @@ function setTimePreset(prefix, timeStr) {
   updateCustomTimePreview(prefix);
 }
 
+function onModalProgProgramChange(progId, certSelectId) {
+  const selCert = document.getElementById(certSelectId);
+  if (!selCert) return;
+  const certs = DB.certificacionesPorPrograma ? DB.certificacionesPorPrograma(progId) : [];
+  selCert.innerHTML = `<option value="TODOS" selected>Todas las Certificaciones de Conocimiento (Todos)</option>` +
+    certs.map(c => `<option value="${c.id}">[${c.cicloOtorgamiento}] ${c.titulo}</option>`).join('');
+  const container = selCert.closest('.custom-select-container');
+  if (container) {
+    const oldTrigger = container.querySelector('.custom-select-trigger');
+    if (oldTrigger) oldTrigger.remove();
+    selCert.removeAttribute('data-enhanced-select');
+    selCert.style.display = '';
+    hydrateInteractiveControls(container.parentElement || container);
+  }
+}
+
 // Modal: Nueva Programación de Cierre
 function abrirModalNuevaProgramacion() {
   const programas = DB.programasCertificaciones() || [];
-  const certs = (DB.certificacionesProgresivas() || []).filter(c => {
-    const prog = (c.programa || c.carrera || '').toLowerCase();
-    return prog.includes('sistemas');
-  });
+  const initProgId = selectedProgramId || 'TODOS';
+  const certs = DB.certificacionesPorPrograma ? DB.certificacionesPorPrograma(initProgId) : [];
 
   APP.openModal(`
     <div class="modal-head">
@@ -696,10 +738,10 @@ function abrirModalNuevaProgramacion() {
           <div class="form-field">
             <label for="modal-prog-programa">Programa Académico</label>
             <div class="custom-select-container">
-              <select id="modal-prog-programa">
-                <option value="TODOS">Todos los programas académicos</option>
+              <select id="modal-prog-programa" onchange="onModalProgProgramChange(this.value, 'modal-prog-cert')">
+                <option value="TODOS" ${initProgId === 'TODOS' ? 'selected' : ''}>Todos los programas académicos</option>
                 ${programas.map(p => `
-                  <option value="${p.id}" ${p.id === selectedProgramId ? 'selected' : ''}>${p.nombre}</option>
+                  <option value="${p.id}" ${p.id === initProgId ? 'selected' : ''}>${p.nombre}</option>
                 `).join('')}
               </select>
             </div>
@@ -922,10 +964,7 @@ function abrirModalEditarProgramacion(progId) {
   }
 
   const programas = DB.programasCertificaciones() || [];
-  const certs = (DB.certificacionesProgresivas() || []).filter(c => {
-    const prog = (c.programa || c.carrera || '').toLowerCase();
-    return prog.includes('sistemas');
-  });
+  const certs = DB.certificacionesPorPrograma ? DB.certificacionesPorPrograma(item.programaId || 'TODOS') : [];
 
   const parts = (item.fechaEjecucion || '2026-12-15T23:59').split('T');
   const curDate = parts[0] || '2026-12-15';
@@ -965,7 +1004,7 @@ function abrirModalEditarProgramacion(progId) {
           <div class="form-field">
             <label for="edit-prog-programa">Programa Académico</label>
             <div class="custom-select-container">
-              <select id="edit-prog-programa">
+              <select id="edit-prog-programa" onchange="onModalProgProgramChange(this.value, 'edit-prog-cert')">
                 <option value="TODOS" ${item.programaId === 'TODOS' ? 'selected' : ''}>Todos los programas académicos</option>
                 ${programas.map(p => `
                   <option value="${p.id}" ${p.id === item.programaId ? 'selected' : ''}>${p.nombre}</option>
@@ -1188,38 +1227,62 @@ function togglePausa(id) {
   }
 }
 
-// Ejecución Masiva Interactiva con Animación y Cierre de Flujo
-function ejecutarEmisionMasiva(targetCertId = null) {
-  const certId = targetCertId || selectedCertId;
-  const cert = DB.getCertificacion(certId);
-  if (!cert) return;
+// Fase 2: Ejecutar Emisión Masiva -> Genera documentos con los 3 espacios de firma y habilita las firmas
+function ejecutarEmisionMasiva(opts = null) {
+  const isProgOpts = opts && typeof opts === 'object';
+  const lotePrevio = DB.loteActivoCertificaciones();
+  if (lotePrevio && (lotePrevio.estado === 'en_firmas' || lotePrevio.estado === 'listo_envio')) {
+    const msg = lotePrevio.estado === 'listo_envio'
+      ? `Ya existe el lote ${lotePrevio.id} con 3/3 firmas listo para enviar. ¿Deseas reemplazarlo generando un nuevo lote?`
+      : `Ya existe el lote ${lotePrevio.id} en proceso de firmas. ¿Deseas reemplazarlo generando un nuevo lote?`;
+    if (!confirm(msg)) return;
+  }
 
-  const evalData = DB.evaluarAlumnosCertificacion(cert.id, {
-    notaMinima: configNotaMin,
-    exigirSinDeuda: configExigirSinDeuda,
-    omitirYaEmitidos: configOmitirYaEmitidos,
-    modalidad: selectedModalidad,
-    ciclo: selectedCiclo
-  });
+  const config = {
+    origen: (isProgOpts && opts.origen) || 'manual',
+    programacionId: (isProgOpts && opts.programacionId) || null,
+    programacionNombre: (isProgOpts && opts.programacionNombre) || null,
+    programaId: (isProgOpts && opts.programaId) || selectedProgramId || 'TODOS',
+    certificacionId: (isProgOpts && opts.certificacionId) || (typeof opts === 'string' ? opts : selectedCertId) || 'TODOS',
+    periodo: (isProgOpts && opts.periodo) || selectedPeriodo,
+    modalidad: (isProgOpts && opts.modalidad) || selectedModalidad,
+    ciclo: (isProgOpts && opts.ciclo) || selectedCiclo,
+    notaMinima: (isProgOpts && opts.notaMinima != null) ? Number(opts.notaMinima) : configNotaMin,
+    exigirSinDeuda: (isProgOpts && opts.exigirSinDeuda !== undefined) ? opts.exigirSinDeuda : configExigirSinDeuda,
+    omitirYaEmitidos: (isProgOpts && opts.omitirYaEmitidos !== undefined) ? opts.omitirYaEmitidos : configOmitirYaEmitidos,
+    despachoCorreo: (isProgOpts && opts.despachoCorreo !== undefined) ? opts.despachoCorreo : configDespachoCorreo
+  };
 
-  const targets = evalData.filter(e => e.apto);
+  const preEval = DB.evaluarLoteCertificaciones(config);
+  if (preEval.totalDocumentos === 0) {
+    APP.toast({
+      icon: 'warn',
+      title: 'Sin estudiantes aptos',
+      body: 'No se encontraron estudiantes aptos con los criterios actuales. Revisa los filtros o reinicia la data demo.'
+    });
+    return;
+  }
+
+  const descAlcance = config.certificacionId === 'TODOS' || config.certificacionId === 'TODAS'
+    ? `<b>${preEval.menciones.length} menciones</b> (${preEval.totalDocumentos} documentos para ${preEval.totalEstudiantes} estudiantes aptos)`
+    : `<b>${preEval.menciones[0]?.titulo || 'Certificación de Conocimiento'}</b> (${preEval.totalDocumentos} documentos para ${preEval.totalEstudiantes} estudiantes aptos)`;
 
   APP.openModal(`
     <div class="modal-head">
       <div class="audit-header-row">
-        <div class="audit-header-icon">
+        <div class="audit-header-icon" style="background:#0F848F;color:#FFFFFF;">
           ${getSvgExecIcon(22, '#FFFFFF')}
         </div>
         <div>
-          <span class="audit-header-tag">Motor de Emisión Masiva Institucional</span>
-          <h3 class="audit-header-title">Ejecutando Lote Automatizado</h3>
+          <span class="audit-header-tag">Motor de Generación Masiva Institucional</span>
+          <h3 class="audit-header-title">Ejecutando Generación de Documentos</h3>
         </div>
       </div>
     </div>
 
     <div class="modal-body" id="modal-sim-body">
       <p style="font-size:13.5px;color:#475569;margin:0 0 14px 0;line-height:1.5;">
-        Procesando emisión gratuita de <b>${cert.titulo}</b> para estudiantes regulares con cumplimiento integral de requisitos.
+        Validando requisitos y generando borradores oficiales para ${descAlcance}. Al finalizar se habilitará el circuito de firmas para los 3 roles.
       </p>
 
       <div class="progress-track">
@@ -1229,23 +1292,19 @@ function ejecutarEmisionMasiva(targetCertId = null) {
       <div class="sim-stepper">
         <div class="sim-step-item active" id="sim-step-1">
           <div class="sim-step-circle">1</div>
-          <div>Validando asignaturas aprobadas con nota mínima de <b>${configNotaMin.toFixed(2)}</b>...</div>
+          <div>Validando asignaturas aprobadas con nota mínima de <b>${config.notaMinima.toFixed(2)}</b> por mención...</div>
         </div>
         <div class="sim-step-item" id="sim-step-2">
           <div class="sim-step-circle">2</div>
-          <div>Verificando solvencia económica y condición de <b>No Deuda (S/ 0.00)</b>...</div>
+          <div>Verificando solvencia económica (<b>No Deuda S/ 0.00</b>) y regla de <b>no duplicidad</b>...</div>
         </div>
         <div class="sim-step-item" id="sim-step-3">
           <div class="sim-step-circle">3</div>
-          <div>Comprobando regla de <b>no duplicidad</b> de certificaciones previamente emitidas...</div>
+          <div>Generando <b>${preEval.totalDocumentos} documentos</b> con los 3 espacios reservados de firma (Administrativo, Director y Decano)...</div>
         </div>
         <div class="sim-step-item" id="sim-step-4">
           <div class="sim-step-circle">4</div>
-          <div>Generando documentos digitales oficiales con las firmas refrendadas de <b>Administrativo, Director y Decano</b>...</div>
-        </div>
-        <div class="sim-step-item" id="sim-step-5">
-          <div class="sim-step-circle">5</div>
-          <div>Despachando notificaciones automáticas y constancias a correos institucionales (<b>@uwiener.edu.pe</b>)...</div>
+          <div>Habilitando el flujo secuencial de firmas digitales para los 3 perfiles institucionales...</div>
         </div>
       </div>
     </div>
@@ -1256,82 +1315,195 @@ function ejecutarEmisionMasiva(targetCertId = null) {
   const step2 = document.getElementById('sim-step-2');
   const step3 = document.getElementById('sim-step-3');
   const step4 = document.getElementById('sim-step-4');
-  const step5 = document.getElementById('sim-step-5');
 
   setTimeout(() => {
-    if (progressBar) progressBar.style.width = '25%';
+    if (progressBar) progressBar.style.width = '30%';
     if (step1) { step1.classList.remove('active'); step1.classList.add('done'); }
     if (step2) step2.classList.add('active');
-  }, 700);
+  }, 550);
 
   setTimeout(() => {
-    if (progressBar) progressBar.style.width = '50%';
+    if (progressBar) progressBar.style.width = '62%';
     if (step2) { step2.classList.remove('active'); step2.classList.add('done'); }
     if (step3) step3.classList.add('active');
-  }, 1400);
+  }, 1150);
 
   setTimeout(() => {
-    if (progressBar) progressBar.style.width = '75%';
+    if (progressBar) progressBar.style.width = '92%';
     if (step3) { step3.classList.remove('active'); step3.classList.add('done'); }
     if (step4) step4.classList.add('active');
-  }, 2100);
 
-  setTimeout(() => {
-    if (progressBar) progressBar.style.width = '95%';
-    if (step4) { step4.classList.remove('active'); step4.classList.add('done'); }
-    if (step5) step5.classList.add('active');
-
-    // Preparar firmas refrendadas de los 3 estamentos
-    const nowStr = new Date().toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    workflowFirmas.administrativo.aprobado = true;
-    workflowFirmas.director.aprobado = true;
-    workflowFirmas.decano.aprobado = true;
-    if (!workflowFirmas.decano.fecha) workflowFirmas.decano.fecha = nowStr;
-
-    const firmasLote = [
-      { orden: 1, rol: 'Administrativo', nombre: workflowFirmas.administrativo.usuario, cargo: workflowFirmas.administrativo.cargo, fecha: workflowFirmas.administrativo.fecha || nowStr, firmaId: workflowFirmas.administrativo.firmaId },
-      { orden: 2, rol: 'Director', nombre: workflowFirmas.director.usuario, cargo: workflowFirmas.director.cargo, fecha: workflowFirmas.director.fecha || nowStr, firmaId: workflowFirmas.director.firmaId },
-      { orden: 3, rol: 'Decano', nombre: workflowFirmas.decano.usuario, cargo: workflowFirmas.decano.cargo, fecha: workflowFirmas.decano.fecha || nowStr, firmaId: workflowFirmas.decano.firmaId }
-    ];
-
-    // Ejecución real en base de datos
-    const alumnoIdsList = targets.map(t => t.alumnoId);
-    const resultado = DB.emitirCertificacionesMasivas(alumnoIdsList, cert.id, {
-      periodo: selectedPeriodo,
-      notaMinima: configNotaMin,
-      exigirSinDeuda: configExigirSinDeuda,
-      omitirYaEmitidos: configOmitirYaEmitidos,
-      firmas: firmasLote
-    });
-
-    // Enviar correos institucionales simulados
-    resultado.emitidos.forEach(item => {
-      APP.sendMail({
-        to: item.alumnoEmail,
-        subject: `Emisión Oficial de Certificación de Conocimiento - ${cert.titulo}`,
-        lines: [
-          `Estimado(a) estudiante ${item.alumnoNombre}:`,
-          `Nos complace informarte que, al haber culminado el módulo correspondiente con nota mínima aprobatoria y encontrándote al día en tus obligaciones económicas al cierre del periodo ${selectedPeriodo}, se ha emitido tu "${cert.titulo}" con firma digital refrendada por Administrativo, Director y Decano.`,
-          `Puedes acceder de manera gratuita a tu documento oficial desde tu intranet en la sección "Mis documentos" para su descarga e impresión con valor oficial.`,
-          `Atentamente,<br>Dirección de Registros y Asuntos Académicos<br>Universidad Norbert Wiener`
-        ],
-        cc: 'registros.academicos@uwiener.edu.pe'
-      });
-    });
-
-    window._ultimoLoteGenerado = resultado;
-  }, 2800);
+    const resGen = DB.generarLoteParaFirmas(config);
+    window._ultimoLoteGenerado = resGen;
+    workflowFirmas = DB.workflowFirmas();
+    activeWorkflowRole = 'administrativo';
+    if (resGen && resGen.ok && resGen.lote && resGen.lote.subLotes && resGen.lote.subLotes.length > 0) {
+      selectedWorkflowProgId = resGen.lote.subLotes[0].programaId;
+    }
+  }, 1750);
 
   setTimeout(() => {
     if (progressBar) progressBar.style.width = '100%';
-    if (step5) { step5.classList.remove('active'); step5.classList.add('done'); }
+    if (step4) { step4.classList.remove('active'); step4.classList.add('done'); }
 
-    const res = window._ultimoLoteGenerado;
-    const total = res ? res.total : targets.length;
-    const loteId = res ? res.loteId : 'LOTE-2026-II-01';
-
+    const resGen = window._ultimoLoteGenerado;
+    const lote = resGen && resGen.lote;
     const modalBody = document.getElementById('modal-sim-body');
-    if (modalBody) {
+    if (modalBody && lote) {
+      modalBody.innerHTML = `
+        <div style="text-align:center;padding:12px 0;">
+          <div style="width:58px;height:58px;border-radius:50%;background:#E0F4F6;color:#0F848F;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <polyline points="9 15 11 17 15 13"></polyline>
+            </svg>
+          </div>
+          <h3 style="font-family:'Lato',sans-serif;font-size:20px;font-weight:900;color:#0F172A;margin:0 0 8px 0;">
+            Documentos Generados - Firmas Habilitadas
+          </h3>
+          <p style="font-size:13.5px;color:#475569;margin:0 0 16px 0;line-height:1.55;">
+            Se generó el lote <b>${lote.id}</b> con <b>${lote.totalDocumentos} certificaciones de conocimiento</b> correspondientes a
+            <b>${lote.totalEstudiantes} estudiantes aptos</b> (${lote.menciones.length} ${lote.menciones.length === 1 ? 'mención' : 'menciones'}).
+            Cada documento cuenta con los 3 espacios oficiales de firma listos para el refrendo secuencial.
+          </p>
+
+          <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:12px 14px;text-align:left;font-size:12.5px;margin-bottom:18px;color:#334155;">
+            <div style="font-weight:700;color:#0F848F;margin-bottom:6px;">Siguiente paso del flujo oficial:</div>
+            <div>1. Refrendo secuencial: <b>Administrativo</b> -> <b>Director</b> -> <b>Decano</b>.</div>
+            <div>2. Al completarse las 3 firmas, el perfil <b>Administrativo</b> verá habilitado el botón <b>Enviar Certificaciones</b>.</div>
+          </div>
+
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="APP.closeModal(); renderPage(); CERT_UI.abrirVistaPrevia();">
+              Vista previa de documentos
+            </button>
+            <button type="button" class="btn btn-primary" onclick="APP.closeModal(); setMainTab('configurador'); CERT_UI.abrirModalRefrendo();">
+              Iniciar Refrendo (Firmar)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    renderPage();
+  }, 2350);
+}
+
+// Fase 4: Enviar Certificaciones (Opción A - Envío progresivo de programas con 3/3 firmas, SOLO Administrativo)
+function enviarCertificacionesFirmadas(progIdOpcional = null) {
+  const actor = getActiveActorRole();
+  if (actor !== 'administrativo') {
+    APP.toast({
+      icon: 'warn',
+      title: 'Acción exclusiva de Administrativo',
+      body: 'Solo el perfil Administrativo puede despachar las certificaciones firmadas.'
+    });
+    return;
+  }
+
+  const lote = DB.loteActivoCertificaciones();
+  const subLotesListos = (lote && Array.isArray(lote.subLotes))
+    ? lote.subLotes.filter(sl => sl.estado === 'listo_envio' && (!progIdOpcional || sl.programaId === progIdOpcional))
+    : [];
+
+  if (subLotesListos.length === 0) {
+    APP.toast({
+      icon: 'warn',
+      title: 'Firmas incompletas',
+      body: 'Al menos un programa debe contar con las 3 firmas digitales completas (Administrativo, Director de Carrera y Decano) antes de enviar.'
+    });
+    return;
+  }
+
+  const docsListos = subLotesListos.reduce((a, s) => a + (s.totalDocumentos || 0), 0);
+  const estListos = subLotesListos.reduce((a, s) => a + (s.totalEstudiantes || 0), 0);
+  const progsLabel = subLotesListos.map(s => s.programaNombre).join(', ');
+
+  APP.openModal(`
+    <div class="modal-head">
+      <div class="audit-header-row">
+        <div class="audit-header-icon" style="background:#166534;color:#FFFFFF;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </div>
+        <div>
+          <span class="audit-header-tag" style="color:#166534;">Despacho Oficial Progresivo de Certificaciones</span>
+          <h3 class="audit-header-title">Enviando Programas Firmados (3/3)</h3>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-body" id="modal-send-body">
+      <p style="font-size:13.5px;color:#475569;margin:0 0 14px 0;line-height:1.5;">
+        Despachando <b>${docsListos} certificaciones de conocimiento</b> para <b>${estListos} estudiantes aptos</b> de: <b>${progsLabel}</b>.
+      </p>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="send-progress-bar" style="background:#166534;"></div>
+      </div>
+
+      <div class="sim-stepper">
+        <div class="sim-step-item active" id="send-step-1">
+          <div class="sim-step-circle">1</div>
+          <div>Verificando integridad de las <b>3 firmas digitales</b> (Administrativo, Director de Carrera y Decano)...</div>
+        </div>
+        <div class="sim-step-item" id="send-step-2">
+          <div class="sim-step-circle">2</div>
+          <div>Publicando documentos oficiales en el módulo <b>Mis documentos</b> de cada estudiante...</div>
+        </div>
+        <div class="sim-step-item" id="send-step-3">
+          <div class="sim-step-circle">3</div>
+          <div>Notificando a correos institucionales (<b>@uwiener.edu.pe</b>) y registrando auditoría histórica...</div>
+        </div>
+      </div>
+    </div>
+  `, { wide: false });
+
+  const progressBar = document.getElementById('send-progress-bar');
+  const s1 = document.getElementById('send-step-1');
+  const s2 = document.getElementById('send-step-2');
+  const s3 = document.getElementById('send-step-3');
+
+  setTimeout(() => {
+    if (progressBar) progressBar.style.width = '40%';
+    if (s1) { s1.classList.remove('active'); s1.classList.add('done'); }
+    if (s2) s2.classList.add('active');
+  }, 550);
+
+  setTimeout(() => {
+    if (progressBar) progressBar.style.width = '80%';
+    if (s2) { s2.classList.remove('active'); s2.classList.add('done'); }
+    if (s3) s3.classList.add('active');
+
+    const res = DB.enviarLoteFirmado(progIdOpcional);
+    window._ultimoLoteEnviado = res;
+    if (res.ok && res.emitidos) {
+      res.emitidos.slice(0, 6).forEach(item => {
+        APP.sendMail({
+          to: item.alumnoEmail,
+          subject: `Emisión Oficial de Certificación de Conocimiento - ${item.certificacionTitulo}`,
+          lines: [
+            `Estimado(a) estudiante ${item.alumnoNombre}:`,
+            `Nos complace informarte que se ha emitido tu "${item.certificacionTitulo}" correspondiente al periodo ${item.periodo}, con firma digital refrendada por Administrativo, Director de Carrera y Decano de Facultad.`,
+            `Puedes acceder de manera gratuita a tu documento oficial desde tu intranet en la sección "Mis documentos" para su descarga e impresión.`,
+            `Atentamente,<br>Dirección de Registros y Asuntos Académicos<br>Universidad Norbert Wiener`
+          ],
+          cc: 'registros.academicos@uwiener.edu.pe'
+        });
+      });
+    }
+  }, 1250);
+
+  setTimeout(() => {
+    if (progressBar) progressBar.style.width = '100%';
+    if (s3) { s3.classList.remove('active'); s3.classList.add('done'); }
+
+    const res = window._ultimoLoteEnviado;
+    const modalBody = document.getElementById('modal-send-body');
+    if (modalBody && res && res.ok) {
+      const restantesMsg = res.programasRestantes > 0
+        ? `<div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#92400E;margin-bottom:14px;">Quedan <b>${res.programasRestantes} programa(s)</b> en proceso de firmas dentro del lote maestro. Podrás enviarlos conforme completen sus 3/3 firmas.</div>`
+        : '';
+
       modalBody.innerHTML = `
         <div style="text-align:center;padding:12px 0;">
           <div style="width:58px;height:58px;border-radius:50%;background:#DCFCE7;color:#16A34A;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;">
@@ -1340,493 +1512,186 @@ function ejecutarEmisionMasiva(targetCertId = null) {
             </svg>
           </div>
           <h3 style="font-family:'Lato',sans-serif;font-size:20px;font-weight:900;color:#0F172A;margin:0 0 8px 0;">
-            ¡Lote de Emisión Masiva Completado!
+            ¡Certificaciones Enviadas con Éxito!
           </h3>
-          <p style="font-size:14px;color:#475569;margin:0 0 18px 0;line-height:1.5;">
-            Se ha generado el lote <b>${loteId}</b> con <b>${total} Certificación(es) de Conocimiento</b> refrendadas digitalmente por Administrativo, Director y Decano y notificadas a los correos institucionales correspondientes.
+          <p style="font-size:13.5px;color:#475569;margin:0 0 14px 0;line-height:1.55;">
+            Se despachó el lote <b>${res.loteId}</b> con <b>${res.totalDocumentos} certificaciones de conocimiento</b> para <b>${res.totalEstudiantes} estudiantes aptos</b>
+            (${res.programasEnviados.join(', ')}).
           </p>
+          ${restantesMsg}
 
-          <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:14px;text-align:left;font-size:13px;margin-bottom:20px;">
+          <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:12px 14px;text-align:left;font-size:12.5px;margin-bottom:18px;max-height:200px;overflow-y:auto;">
             <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-              <span style="font-weight:700;color:#0F848F;">Estudiantes acreditados en este lote:</span>
-              <span class="pill ok" style="font-size:11px;display:inline-flex;align-items:center;gap:4px;">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                100% Notificado
-              </span>
+              <span style="font-weight:700;color:#0F848F;">Documentos despachados (${res.emitidos.length}):</span>
+              <span class="pill ok" style="font-size:10.5px;">100% Notificado</span>
             </div>
-            ${targets.length > 0 ? targets.map(t => `
-              <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #E2E8F0;font-size:12.5px;">
-                <span><b>${t.codigo}</b> - ${t.nombre}</span>
-                <span style="color:#16A34A;font-weight:600;display:inline-flex;align-items:center;gap:4px;">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  Notificado a ${t.email}
-                </span>
+            ${res.emitidos.map(it => `
+              <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #E2E8F0;font-size:12px;">
+                <span><b>${it.alumnoCodigo}</b> - ${it.alumnoNombre} <span style="color:#0F848F;">(${it.certificacionTitulo})</span></span>
+                <span style="color:#16A34A;font-weight:600;white-space:nowrap;">Enviado</span>
               </div>
-            `).join('') : `
-              <div style="color:#64748B;font-size:12.5px;padding:4px 0;">
-                Lote registrado en el histórico institucional.
-              </div>
-            `}
+            `).join('')}
           </div>
 
-          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" onclick="APP.closeModal(); irAPerfilAlumno('2021100345');" style="display:inline-flex;align-items:center;gap:8px;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <line x1="10" y1="14" x2="21" y2="3"></line>
-              </svg>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="APP.closeModal(); irAPerfilAlumno('${(res.emitidos[0] && res.emitidos[0].alumnoCodigo) || '2021100345'}');" style="display:inline-flex;align-items:center;gap:8px;">
               <span>Ver en perfil Alumno (Mis documentos)</span>
             </button>
             <button class="btn btn-outline" onclick="APP.closeModal(); renderPage();">
-              Ver en Histórico de Lotes
+              ${res.programasRestantes > 0 ? 'Continuar con programas pendientes' : 'Ver en Histórico de Lotes'}
             </button>
           </div>
         </div>
       `;
     }
-  }, 3600);
+    renderPage();
+  }, 1950);
 }
 
-// Ejecutar tarea programada de forma anticipada
+// Ejecutar tarea programada -> Genera documentos y habilita el flujo de firmas para los 3 roles
 function ejecutarProgramacionAhora(id) {
-  if (confirm('¿Deseas adelantar la ejecución de esta programación masiva ahora mismo?')) {
-    const item = (DB.programacionesEmision() || []).find(p => p.id === id);
-    const certId = item ? (item.certificacionId === 'TODAS' ? 'CP-ISI-01' : item.certificacionId) : selectedCertId;
-    ejecutarEmisionMasiva(certId);
+  const item = (DB.programacionesEmision() || []).find(p => p.id === id);
+  if (!item) return;
+  if (confirm(`¿Deseas ejecutar la programación "${item.nombre}" ahora para generar los documentos y habilitar las firmas de los 3 roles?`)) {
+    ejecutarEmisionMasiva({
+      origen: 'programada',
+      programacionId: item.id,
+      programacionNombre: item.nombre,
+      programaId: item.programaId || 'TODOS',
+      certificacionId: (item.certificacionId === 'TODAS' ? 'TODOS' : item.certificacionId) || 'TODOS',
+      periodo: item.periodo || selectedPeriodo,
+      modalidad: 'todas',
+      ciclo: 'todos',
+      notaMinima: (item.reglas && item.reglas.notaMinima) || 14.0,
+      exigirSinDeuda: item.reglas ? item.reglas.exigirSinDeuda !== false : true,
+      omitirYaEmitidos: item.reglas ? item.reglas.omitirYaEmitidos !== false : true,
+      despachoCorreo: item.reglas ? item.reglas.despachoCorreo !== false : true
+    });
   }
 }
 
-// Reinicio de datos de simulación
+// Reinicio de datos de simulación (vuelve a Fase 1)
 function reiniciarDataDemo() {
-  if (confirm('¿Deseas reiniciar la data de prueba de emisión de certificaciones para volver a realizar la demostración completa?')) {
+  if (confirm('¿Deseas reiniciar la data de prueba a Fase 1 (sin lote ejecutado y sin firmas previas) para realizar una demostración completa?')) {
     DB.resetCertificaciones();
-    APP.toast({ icon: 'ok', title: 'Data restablecida', body: 'Data de prueba de certificaciones reiniciada a valores base.' });
+    workflowFirmas = DB.workflowFirmas();
+    activeWorkflowRole = 'administrativo';
+    APP.toast({ icon: 'ok', title: 'Data restablecida a Fase 1', body: 'Sin lote ejecutado. Configura y pulsa "Ejecutar Emisión Masiva" para habilitar las firmas.' });
     renderPage();
   }
 }
 
 // --------------------------------------------------------------------------
-// CINTILLO Y WORKFLOW DE FIRMAS OFICIALES EN CERTIFICACIONES (REUTILIZADO DE INICIO)
+// CINTILLO Y WORKFLOW DE FIRMAS OFICIALES (SINCRONIZADO CON INICIO VIA CERT_UI)
 // --------------------------------------------------------------------------
-function getActorWorkflowCertificaciones(user) {
-  if (!user) return 'administrativo';
-  const subrol = (user.subrol || '').toLowerCase();
-  const rol = (user.rol || '').toLowerCase();
-  const cargo = (user.cargo || '').toLowerCase();
-
-  if (subrol === 'decano' || cargo.includes('decano')) return 'decano';
-  if (rol === 'director' || subrol === 'director' || cargo.includes('director')) return 'director';
-  return 'administrativo';
-}
-
 function renderCintilloWorkflowCertificaciones() {
-  const container = document.getElementById('certificaciones-cintillo-slot');
-  if (!container) return;
-
-  const session = APP.getSession() || {};
-  const allUsers = DB.usuarios();
-  const user = allUsers.find(u => u.id === session.id || u.codigo === session.codigo) || session;
-  const actor = getActorWorkflowCertificaciones(user);
-
-  if (!actor) {
-    container.innerHTML = '';
-    return;
+  if (window.CERT_UI && CERT_UI.renderCintillo) {
+    CERT_UI.renderCintillo('certificaciones-cintillo-slot', {
+      context: 'certificaciones',
+      simulatedRole: activeWorkflowRole,
+      selectedProgId: selectedWorkflowProgId,
+      onContextChange: (rol, pId) => {
+        activeWorkflowRole = rol;
+        if (pId) selectedWorkflowProgId = pId;
+        renderPage();
+      },
+      onUpdated: renderPage
+    });
   }
-
-  const wf = DB.workflowFirmas();
-  const admOk = !!wf.administrativo?.aprobado;
-  const dirOk = !!wf.director?.aprobado;
-  const decOk = !!wf.decano?.aprobado;
-  const allOk = admOk && dirOk && decOk;
-
-  const currentTurno = !admOk ? 'administrativo' : (!dirOk ? 'director' : (!decOk ? 'decano' : 'completado'));
-  const esMiTurno = (actor === currentTurno);
-
-  const cargoMap = {
-    administrativo: 'Jefatura Operativa de Registros Académicos',
-    director: 'Director de Registros y Asuntos Académicos',
-    decano: 'Decano de la Facultad de Ingeniería y Negocios'
-  };
-
-  const pasoEsperado = !admOk ? 'Administrativo' : 'Director de Registros';
-
-  const svgCheck = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-  const svgActive = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`;
-  const svgWait = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="2"></circle></svg>`;
-  const svgArrow = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
-
-  container.innerHTML = `
-    <div class="home-cintillo-card ${esMiTurno ? 'is-urgent' : (allOk ? 'is-complete' : '')}">
-      <div class="home-cintillo-left">
-        <!-- Radar Pulse Indicator animado en loop -->
-        <div class="cintillo-radar-pulse" title="Atención Prioritaria en Vivo">
-          <span class="crp-ring"></span>
-          <span class="crp-dot"></span>
-        </div>
-        <div class="home-cintillo-icon" title="Tarea de Refrendo Oficial Pendiente">
-          <!-- Icono de Task Pendiente con check y acción CTA -->
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-            <path d="m9 14 2 2 4-4"></path>
-          </svg>
-        </div>
-        <div class="home-cintillo-info">
-          <div class="home-cintillo-title">
-            <span class="cintillo-title-main">Refrendo Oficial: Certificaciones de Conocimiento</span>
-            <span class="cintillo-title-lot-wrap">
-              <span class="cintillo-title-lot">(Lote 2026-II)</span>
-              ${esMiTurno ? '<span class="cintillo-urgent-pill">Firma Requerida</span>' : (allOk ? '<span class="cintillo-ok-pill">100% Emitido</span>' : '')}
-            </span>
-          </div>
-          <div class="home-cintillo-sub">
-            ${allOk
-              ? 'Lote completado con las 3 firmas refrendadas (Administrativo, Director y Decano). 42 diplomas emitidos.'
-              : (esMiTurno
-                ? `Su firma digital como <b>${cargoMap[actor]}</b> es requerida para refrendar el lote de 42 estudiantes aptos.`
-                : `En espera del refrendo de <b>${pasoEsperado}</b> para continuar el flujo secuencial oficial.`
-              )
-            }
-          </div>
-        </div>
-      </div>
-
-      <div class="home-cintillo-right">
-        <div class="home-cintillo-stepper">
-          <div class="hc-step ${admOk ? 'done' : (currentTurno === 'administrativo' ? 'active' : '')}">
-            <span class="hc-step-icon">${admOk ? svgCheck : (currentTurno === 'administrativo' ? svgActive : svgWait)}</span>
-            <span>1. Administrativo</span>
-          </div>
-          <span class="hc-step-sep">${svgArrow}</span>
-          <div class="hc-step ${dirOk ? 'done' : (currentTurno === 'director' ? 'active' : '')}">
-            <span class="hc-step-icon">${dirOk ? svgCheck : (currentTurno === 'director' ? svgActive : svgWait)}</span>
-            <span>2. Director</span>
-          </div>
-          <span class="hc-step-sep">${svgArrow}</span>
-          <div class="hc-step ${decOk ? 'done' : (currentTurno === 'decano' ? 'active' : '')}">
-            <span class="hc-step-icon">${decOk ? svgCheck : (currentTurno === 'decano' ? svgActive : svgWait)}</span>
-            <span>3. Decano</span>
-          </div>
-        </div>
-
-        <div class="home-cintillo-actions">
-          ${esMiTurno ? `
-            <button type="button" class="btn btn-primary btn-cintillo-cta" onclick="abrirModalRefrendoCertificaciones('${actor}')">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>Aprobar y Firmar</span>
-            </button>
-          ` : (allOk ? `
-            <button type="button" class="btn btn-outline btn-cintillo-cta" onclick="abrirModalRefrendoCertificaciones('${actor}')">
-              <span>Ver Firmas</span>
-            </button>
-          ` : `
-            <button type="button" class="btn btn-outline btn-cintillo-cta" onclick="abrirModalRefrendoCertificaciones('${actor}')">
-              <span>Ver Estado</span>
-            </button>
-          `)}
-        </div>
-      </div>
-    </div>
-  `;
 }
 
 function abrirModalRefrendoCertificaciones(rolParam) {
-  const session = APP.getSession() || {};
-  const allUsers = DB.usuarios();
-  const user = allUsers.find(u => u.id === session.id || u.codigo === session.codigo) || session;
-  let rol = rolParam || getActorWorkflowCertificaciones(user) || 'director';
-
-  const wf = DB.workflowFirmas();
-  const admOk = !!wf.administrativo?.aprobado;
-  const dirOk = !!wf.director?.aprobado;
-  const decOk = !!wf.decano?.aprobado;
-  const currentTurno = !admOk ? 'administrativo' : (!dirOk ? 'director' : (!decOk ? 'decano' : 'completado'));
-  const esMiTurno = (rol === currentTurno);
-  const yaFirme = (rol === 'administrativo' && admOk) || (rol === 'director' && dirOk) || (rol === 'decano' && decOk);
-
-  const cargoMap = {
-    administrativo: 'Jefatura Operativa de Registros Académicos',
-    director: 'Director de Registros y Asuntos Académicos',
-    decano: 'Decano de la Facultad de Ingeniería y Negocios'
-  };
-
-  APP.openModal(`
-    <div class="modal-head">
-      <div class="modal-refrendo-header">
-        <div class="modal-refrendo-icon" title="Tarea de Refrendo Oficial Pendiente">
-          <!-- Icono de Task Pendiente Oficial -->
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-            <path d="m9 14 2 2 4-4"></path>
-          </svg>
-        </div>
-        <div>
-          <span style="font-size:11px;font-weight:700;color:#0F848F;text-transform:uppercase;letter-spacing:0.04em;">Aprobación Oficial y Refrendo Digital</span>
-          <h3 style="font-family:'Lato',sans-serif;font-size:16.5px;font-weight:700;color:#0F172A;margin:2px 0 0 0;">
-            Certificaciones de Conocimiento · Periodo 2026-II
-          </h3>
-        </div>
-      </div>
-      <button class="modal-close" onclick="APP.closeModal()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <!-- Barra de simulación interactiva para demo de los 3 usuarios -->
-      <div class="modal-refrendo-sim-bar">
-        <span style="font-size:11.5px;color:#475569;font-weight:600;">Simular ingreso / firma como:</span>
-        <div class="modal-refrendo-sim-btns">
-          <button type="button" class="btn btn-sm ${rol === 'administrativo' ? 'btn-primary' : 'btn-outline'}" onclick="abrirModalRefrendoCertificaciones('administrativo')" style="padding:3px 10px;font-size:11.5px;">Administrativo</button>
-          <button type="button" class="btn btn-sm ${rol === 'director' ? 'btn-primary' : 'btn-outline'}" onclick="abrirModalRefrendoCertificaciones('director')" style="padding:3px 10px;font-size:11.5px;">Director</button>
-          <button type="button" class="btn btn-sm ${rol === 'decano' ? 'btn-primary' : 'btn-outline'}" onclick="abrirModalRefrendoCertificaciones('decano')" style="padding:3px 10px;font-size:11.5px;">Decano</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="reiniciarWorkflowDesdeCertificaciones()" title="Reiniciar demostración" style="padding:3px 8px;font-size:11px;color:#64748B;">Reiniciar</button>
-        </div>
-      </div>
-
-      <!-- Resumen Ejecutivo del Lote -->
-      <div class="modal-refrendo-summary-grid">
-        <div class="modal-refrendo-summary-card">
-          <div class="modal-refrendo-summary-lbl">Estudiantes Aptos</div>
-          <div class="modal-refrendo-summary-val" style="color:#0F848F;">42 egresados</div>
-        </div>
-        <div class="modal-refrendo-summary-card">
-          <div class="modal-refrendo-summary-lbl">Arancel / Costo</div>
-          <div class="modal-refrendo-summary-val" style="color:#166534;">S/ 0.00 (Gratuito)</div>
-        </div>
-        <div class="modal-refrendo-summary-card">
-          <div class="modal-refrendo-summary-lbl">Periodo Lectivo</div>
-          <div class="modal-refrendo-summary-val">2026-II (Ordinario)</div>
-        </div>
-        <div class="modal-refrendo-summary-card">
-          <div class="modal-refrendo-summary-lbl">Programa Académico</div>
-          <div class="modal-refrendo-summary-val" style="font-size:12.5px;">Ing. de Sistemas</div>
-        </div>
-      </div>
-
-      <!-- Stepper de 3 actores -->
-      <div style="font-size:12px;font-weight:700;color:#0F172A;margin:12px 0 6px 0;">Flujo Secuencial de Refrendos Oficiales:</div>
-      <div class="modal-refrendo-stepper">
-        <!-- Paso 1 -->
-        <div class="modal-refrendo-step-box ${admOk ? 'done' : (currentTurno === 'administrativo' ? 'active' : 'locked')}">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:700;color:#64748B;">PASO 1 · OPERADOR</span>
-            <span class="pill ${admOk ? 'ok' : 'info'}" style="font-size:10px;">${admOk ? 'Refrendado' : 'Pendiente'}</span>
-          </div>
-          <div>
-            <div style="font-size:12.5px;font-weight:700;color:#0F172A;">Carlos Mendoza Ríos</div>
-            <div style="font-size:10.5px;color:#64748B;">Jefatura Operativa de Registros</div>
-          </div>
-          ${admOk ? `
-            <div style="font-size:10px;color:#166534;background:#DCFCE7;padding:5px 8px;border-radius:4px;line-height:1.4;">
-              <b>Firma Digital Registrada</b><br>Refrendado el ${wf.administrativo.fecha} · ID: ${wf.administrativo.firmaId}
-            </div>
-          ` : `
-            <div style="font-size:10.5px;color:#64748B;">Esperando validación de registros</div>
-          `}
-        </div>
-
-        <!-- Paso 2 -->
-        <div class="modal-refrendo-step-box ${dirOk ? 'done' : (currentTurno === 'director' ? 'active' : 'locked')}">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:700;color:#64748B;">PASO 2 · DIRECCIÓN</span>
-            <span class="pill ${dirOk ? 'ok' : (currentTurno === 'director' ? 'warn' : 'gray')}" style="font-size:10px;">${dirOk ? 'Refrendado' : (admOk ? 'Tu Turno' : 'En Espera')}</span>
-          </div>
-          <div>
-            <div style="font-size:12.5px;font-weight:700;color:#0F172A;">Dr. Miguel Angel Faustor</div>
-            <div style="font-size:10.5px;color:#64748B;">Director de Registros Académicos</div>
-          </div>
-          ${dirOk ? `
-            <div style="font-size:10px;color:#166534;background:#DCFCE7;padding:5px 8px;border-radius:4px;line-height:1.4;">
-              <b>Firma Digital Registrada</b><br>Refrendado el ${wf.director.fecha} · ID: ${wf.director.firmaId}
-            </div>
-          ` : `
-            <div style="font-size:10.5px;color:${admOk ? '#0F848F' : '#64748B'};font-weight:${admOk ? '600' : '400'};">
-              ${admOk ? 'Habilitado para refrendar firma digital' : 'Requiere Paso 1 completado'}
-            </div>
-          `}
-        </div>
-
-        <!-- Paso 3 -->
-        <div class="modal-refrendo-step-box ${decOk ? 'done' : (currentTurno === 'decano' ? 'active' : 'locked')}">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11px;font-weight:700;color:#64748B;">PASO 3 · DECANATO</span>
-            <span class="pill ${decOk ? 'ok' : (currentTurno === 'decano' ? 'warn' : 'gray')}" style="font-size:10px;">${decOk ? 'Refrendado' : (dirOk ? 'Tu Turno' : 'En Espera')}</span>
-          </div>
-          <div>
-            <div style="font-size:12.5px;font-weight:700;color:#0F172A;">Dr. Augusto Salcedo Vílchez</div>
-            <div style="font-size:10.5px;color:#64748B;">Decano de la Facultad de Ingeniería</div>
-          </div>
-          ${decOk ? `
-            <div style="font-size:10px;color:#166534;background:#DCFCE7;padding:5px 8px;border-radius:4px;line-height:1.4;">
-              <b>Firma Digital Registrada</b><br>Refrendado el ${wf.decano.fecha} · ID: ${wf.decano.firmaId}
-            </div>
-          ` : `
-            <div style="font-size:10.5px;color:${dirOk ? '#0F848F' : '#64748B'};font-weight:${dirOk ? '600' : '400'};">
-              ${dirOk ? 'Habilitado para firma decanal final' : 'Requiere Paso 2 completado'}
-            </div>
-          `}
-        </div>
-      </div>
-
-      <!-- Preview del documento oficial con los 3 bloques de firmas -->
-      <div class="modal-refrendo-doc-preview">
-        <div class="mrdp-header">
-          <div>
-            <div style="font-size:11px;font-weight:700;color:#0F848F;text-transform:uppercase;">Resolución Decanal y Certificado Oficial</div>
-            <div class="mrdp-title">Certificación en "Gestión de Procesos y Datos Digitales" (Ciclo VI)</div>
-          </div>
-          <span class="pill ok" style="font-size:11px;">Aprobación Académica</span>
-        </div>
-        <p style="font-size:11.5px;color:#475569;margin:0 0 10px 0;line-height:1.45;">
-          Por cuanto los 42 egresados han acreditado la aprobación integral de los cursos correspondientes al módulo formativo, se expide el refrendo oficial de acuerdo al Reglamento General de Certificaciones de Conocimiento de la Universidad Privada Norbert Wiener.
-        </p>
-        <div class="mrdp-firmas-row">
-          <div class="mrdp-firma-slot">
-            <div style="font-size:10px;color:${admOk ? '#166534' : '#94A3B8'};font-weight:700;">
-              ${admOk ? '✓ FIRMA REGISTRADA' : '○ PENDIENTE'}
-            </div>
-            <div class="mrdp-firma-line"></div>
-            <div class="mrdp-firma-nom">Carlos Mendoza Ríos</div>
-            <div class="mrdp-firma-cargo">Jefatura de Registros</div>
-          </div>
-
-          <div class="mrdp-firma-slot">
-            <div style="font-size:10px;color:${dirOk ? '#166534' : '#94A3B8'};font-weight:700;">
-              ${dirOk ? '✓ FIRMA REGISTRADA' : '○ PENDIENTE'}
-            </div>
-            <div class="mrdp-firma-line"></div>
-            <div class="mrdp-firma-nom">Dr. Miguel Angel Faustor</div>
-            <div class="mrdp-firma-cargo">Director de Registros</div>
-          </div>
-
-          <div class="mrdp-firma-slot">
-            <div style="font-size:10px;color:${decOk ? '#166534' : '#94A3B8'};font-weight:700;">
-              ${decOk ? '✓ FIRMA REGISTRADA' : '○ PENDIENTE'}
-            </div>
-            <div class="mrdp-firma-line"></div>
-            <div class="mrdp-firma-nom">Dr. Augusto Salcedo</div>
-            <div class="mrdp-firma-cargo">Decano de Facultad</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-foot">
-      <button class="btn btn-outline" onclick="APP.closeModal()">Cerrar</button>
-      ${esMiTurno ? `
-        <button class="btn btn-primary" onclick="ejecutarFirmaDesdeCertificaciones('${rol}')" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          <span>Aprobar y Refrendar Firma Digital (${rol.toUpperCase()})</span>
-        </button>
-      ` : (yaFirme ? `
-        <span class="pill ok" style="font-size:12px;padding:6px 14px;">✓ Tu firma se encuentra registrada</span>
-      ` : `
-        <span class="pill info" style="font-size:12px;padding:6px 14px;">Esperando paso secuencial anterior</span>
-      `)}
-    </div>
-  `, { wide: true });
+  if (window.CERT_UI && CERT_UI.abrirModalRefrendo) {
+    CERT_UI.abrirModalRefrendo(rolParam);
+  }
 }
 
 function ejecutarFirmaDesdeCertificaciones(rol) {
-  const session = APP.getSession() || {};
-  const allUsers = DB.usuarios();
-  const user = allUsers.find(u => u.id === session.id || u.codigo === session.codigo) || session;
-
-  const cargoMap = {
-    administrativo: 'Jefatura Operativa de Registros Académicos',
-    director: 'Director de Registros y Asuntos Académicos',
-    decano: 'Decano de la Facultad de Ingeniería y Negocios'
-  };
-
-  const res = DB.aprobarPasoWorkflow(rol, {
-    usuario: user.nombre || 'Autoridad Institucional',
-    cargo: cargoMap[rol] || user.cargo || 'Funcionario Académico'
-  });
-
-  if (!res.ok) {
-    APP.toast({ icon: 'err', title: 'Error en firma', body: res.error });
-    return;
+  if (window.CERT_UI && CERT_UI.ejecutarFirma) {
+    CERT_UI.ejecutarFirma(rol);
   }
-
-  APP.toast({
-    icon: 'ok',
-    title: 'Firma Registrada con Éxito',
-    body: `Se ha registrado el refrendo oficial de ${cargoMap[rol]}. Los documentos del lote 2026-II han sido actualizados.`
-  });
-
-  APP.closeModal();
-  renderPage();
 }
 
 function reiniciarWorkflowDesdeCertificaciones() {
-  DB.reiniciarWorkflowFirmas();
-  APP.toast({
-    icon: 'ok',
-    title: 'Proceso de Firmas Reiniciado',
-    body: 'El flujo secuencial de 3 firmas se ha restablecido para nueva simulación.'
-  });
-  APP.closeModal();
-  renderPage();
+  if (window.CERT_UI && CERT_UI.reiniciarFirmasDesdeModal) {
+    CERT_UI.reiniciarFirmasDesdeModal();
+  }
 }
 
 function renderPage() {
   const activeInputId = document.activeElement ? document.activeElement.id : null;
   const cursorPos = (document.activeElement && typeof document.activeElement.selectionStart === 'number') ? document.activeElement.selectionStart : null;
 
+  workflowFirmas = DB.workflowFirmas();
+  const loteActivo = DB.loteActivoCertificaciones();
+
   const programas = DB.programasCertificaciones() || [];
-  const currentProgram = programas.find(p => p.id === selectedProgramId) || programas[0] || {
-    id: 'PROG-ISI',
-    nombre: 'Ingeniería de Sistemas e Informática',
-    codigoPresencial: '59',
-    codigoSemipresencial: '2120'
-  };
+  const currentProgram = selectedProgramId === 'TODOS'
+    ? { id: 'TODOS', nombre: 'Todos los programas académicos', facultad: 'Todas las facultades' }
+    : (programas.find(p => p.id === selectedProgramId) || programas[0] || {
+        id: 'PROG-ISI',
+        nombre: 'Ingeniería de Sistemas e Informática',
+        facultad: 'Facultad de Ingeniería y Negocios'
+      });
 
-  const certsDisponibles = (DB.certificacionesProgresivas() || []).filter(c => {
-    if (!c.programa && !c.carrera) return false;
-    const cProg = (c.programa || c.carrera || '').toLowerCase();
-    return cProg.includes('sistemas') || cProg.includes(currentProgram.nombre.toLowerCase());
-  });
+  const certsDisponibles = DB.certificacionesPorPrograma ? DB.certificacionesPorPrograma(selectedProgramId) : [];
 
-  const currentCert = certsDisponibles.find(c => c.id === selectedCertId) || certsDisponibles[0] || {
-    id: 'CP-ISI-01',
-    titulo: 'Certificación en "Gestión de Procesos y Datos Digitales"',
-    competencia: 'Gestión de Procesos, Datos y Recursos Informáticos',
-    cicloOtorgamiento: 'Ciclo VI',
-    cursos: []
-  };
+  if (selectedCertId !== 'TODOS' && !certsDisponibles.some(c => c.id === selectedCertId)) {
+    selectedCertId = 'TODOS';
+  }
+  if (!certsDisponibles.some(c => c.id === selectedMallaCertId) && certsDisponibles.length > 0) {
+    selectedMallaCertId = certsDisponibles[0].id;
+  }
+
+  const currentCert = selectedCertId === 'TODOS'
+    ? {
+        id: 'TODOS',
+        titulo: `Todas las certificaciones (${certsDisponibles.length} menciones disponibles)`,
+        cicloOtorgamiento: 'Todos los ciclos',
+        cursos: []
+      }
+    : (certsDisponibles.find(c => c.id === selectedCertId) || certsDisponibles[0] || {
+        id: 'CP-ISI-01',
+        titulo: 'Certificación en "Gestión de Procesos y Datos Digitales"',
+        competencia: 'Gestión de Procesos, Datos y Recursos Informáticos',
+        cicloOtorgamiento: 'Ciclo VI',
+        cursos: []
+      });
+
+  const mallaCert = selectedCertId === 'TODOS'
+    ? (certsDisponibles.find(c => c.id === selectedMallaCertId) || certsDisponibles[0] || null)
+    : currentCert;
 
   const lotes = DB.lotesEmision() || [];
   const programaciones = DB.programacionesEmision() || [];
 
   // Conteo dinámico de métricas ejecutivas masivas
   const totalLotesCount = lotes.length + 15;
-  const totalCertificadosAcumulados = 1114 + lotes.reduce((acc, l) => acc + (Number(l.totalAlumnos) || 0), 0);
+  const totalCertificadosAcumulados = 1114 + lotes.reduce((acc, l) => acc + (Number(l.totalDocumentos || l.totalAlumnos) || 0), 0);
 
-  // Evaluación previa silenciosa para mostrar resumen en el configurador
-  const evalData = DB.evaluarAlumnosCertificacion(currentCert.id, {
+  // Evaluación previa multi-mención en vivo para el configurador
+  const evalResumen = DB.evaluarLoteCertificaciones({
+    programaId: selectedProgramId,
+    certificacionId: selectedCertId,
+    periodo: selectedPeriodo,
+    modalidad: selectedModalidad,
+    ciclo: selectedCiclo,
     notaMinima: configNotaMin,
     exigirSinDeuda: configExigirSinDeuda,
-    omitirYaEmitidos: configOmitirYaEmitidos,
-    modalidad: selectedModalidad,
-    ciclo: selectedCiclo
+    omitirYaEmitidos: configOmitirYaEmitidos
   });
-
-  const countAptos = evalData.filter(e => e.apto).length;
 
   ctx.mount.innerHTML = `
     <!-- Cintillo Institucional de Workflow de Certificaciones (Posición Top, justo debajo de topbar) -->
     <div id="certificaciones-cintillo-slot"></div>
 
     <!-- Cabecera de Página (.page-head) -->
-    <div class="page-head">
-      <div>
+    <div class="page-head cert-page-head">
+      <div class="cert-page-head-text">
         <h1>Emisión Masiva de Certificaciones de Conocimiento</h1>
-        <p>Configuración de reglas del sistema, workflow de aprobación (Administrativo, Director, Decano), automatización de lotes de cierre de ciclo y auditoría histórica de despachos oficiales sin costo.</p>
+        <p>Configura reglas de emisión masiva y gestiona el refrendo secuencial por programa académico.<br>Automatiza cierres de ciclo, previsualiza documentos y audita el despacho oficial sin costo.</p>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <div class="cert-page-head-actions">
         <button class="btn btn-outline" onclick="reiniciarDataDemo()" title="Restablece la data de simulación para hacer una nueva demostración" style="display:inline-flex;align-items:center;gap:6px;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
@@ -2007,7 +1872,7 @@ function renderPage() {
       </div>
     </div>
 
-    ${activeTab === 'configurador' ? renderTabConfigurador(currentProgram, currentCert, certsDisponibles, countAptos, lotes) : ''}
+    ${activeTab === 'configurador' ? renderTabConfigurador(currentProgram, currentCert, mallaCert, certsDisponibles, evalResumen, loteActivo, lotes) : ''}
     ${activeTab === 'programacion' ? renderTabProgramacion(programaciones) : ''}
   `;
 
@@ -2028,8 +1893,16 @@ function renderPage() {
   }
 }
 
-function renderTabConfigurador(currentProgram, currentCert, certsDisponibles, countAptos, lotes) {
+function renderTabConfigurador(currentProgram, currentCert, mallaCert, certsDisponibles, evalResumen, loteActivo, lotes) {
   const programas = DB.programasCertificaciones() || [];
+  const actor = getActiveActorRole();
+  const isLoteIdle = !loteActivo || loteActivo.estado === 'sin_ejecutar';
+  const isLoteEnFirmas = loteActivo && loteActivo.estado === 'en_firmas';
+  const isLoteListoEnvio = loteActivo && loteActivo.estado === 'listo_envio';
+  const isLoteEnviado = loteActivo && loteActivo.estado === 'enviado';
+  const firmasHabilitadas = isLoteEnFirmas || isLoteListoEnvio || isLoteEnviado;
+  const firmasCompletas = isLoteListoEnvio || isLoteEnviado;
+  const puedeVerBotonEnvio = isLoteListoEnvio && actor === 'administrativo';
 
   // Filtrado del Histórico de Lotes
   const filteredLotes = lotes.filter(l => {
@@ -2050,7 +1923,7 @@ function renderTabConfigurador(currentProgram, currentCert, certsDisponibles, co
 
   return `
     <!-- TARJETA DEL CONFIGURADOR PREVIO -->
-    <div class="config-card">
+    <div class="config-card" id="config-card-anchor">
       <div class="config-card-head">
         <h2>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#0F848F;flex-shrink:0;">
@@ -2060,18 +1933,19 @@ function renderTabConfigurador(currentProgram, currentCert, certsDisponibles, co
           Configurador Previo de Emisión Masiva
         </h2>
         <div style="font-size:12.5px;color:#64748B;">
-          Facultad: <b>${currentProgram.facultad || 'Ingeniería y Negocios'}</b> &nbsp;·&nbsp;
+          Facultad: <b>${currentProgram.facultad || 'Todas las facultades'}</b> &nbsp;·&nbsp;
           Nivel: <b>Pregrado Universitario</b>
         </div>
       </div>
 
       <!-- Grid Unificado de los 6 Parámetros Configurables (Adaptación 3 / 2 / 1 columnas) -->
       <div class="form-grid-config">
-        <!-- Programa Académico (Custom Select Personalizado Wiener) -->
+        <!-- Programa Académico (Custom Select Personalizado Wiener con opción Todos) -->
         <div class="form-field">
           <label for="cfg-programa">Programa Académico</label>
           <div class="custom-select-container">
             <select id="cfg-programa" onchange="onProgramChange(this.value)">
+              <option value="TODOS" ${selectedProgramId === 'TODOS' ? 'selected' : ''}>Todos los programas académicos</option>
               ${programas.map(p => `
                 <option value="${p.id}" ${p.id === selectedProgramId ? 'selected' : ''}>
                   ${p.nombre}
@@ -2081,11 +1955,12 @@ function renderTabConfigurador(currentProgram, currentCert, certsDisponibles, co
           </div>
         </div>
 
-        <!-- Certificación de Conocimiento Objetivo (Custom Select Personalizado Wiener) -->
+        <!-- Certificación de Conocimiento Objetivo (Custom Select Personalizado Wiener con opción Todos) -->
         <div class="form-field">
           <label for="cfg-cert">Certificación de Conocimiento a Emitir</label>
           <div class="custom-select-container">
             <select id="cfg-cert" onchange="onCertChange(this.value)">
+              <option value="TODOS" ${selectedCertId === 'TODOS' ? 'selected' : ''}>Todos (Todas las menciones/certificaciones)</option>
               ${certsDisponibles.map(c => `
                 <option value="${c.id}" ${c.id === selectedCertId ? 'selected' : ''}>
                   [${c.cicloOtorgamiento}] ${c.titulo}
@@ -2171,9 +2046,15 @@ function renderTabConfigurador(currentProgram, currentCert, certsDisponibles, co
                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
               </svg>
-              <span class="malla-toggle-title">Malla Formativa de la Certificación: <b>${currentCert.titulo}</b> <span class="malla-toggle-count">(${currentCert.cursos?.length || 0} asignaturas vinculadas)</span></span>
+              <span class="malla-toggle-title">
+                Malla Formativa: <b>${mallaCert ? mallaCert.titulo : 'Sin certificaciones configuradas para este programa'}</b>
+                ${mallaCert ? `<span class="malla-toggle-count">(${mallaCert.cursos?.length || 0} asignaturas vinculadas)</span>` : ''}
+              </span>
             </div>
-            <span class="pill ok malla-toggle-pill">Otorga en: ${currentCert.cicloOtorgamiento}</span>
+            ${selectedCertId === 'TODOS'
+              ? `<span class="pill info malla-toggle-pill">Modo Todos: ${certsDisponibles.length} menciones</span>`
+              : (mallaCert ? `<span class="pill ok malla-toggle-pill">Otorga en: ${mallaCert.cicloOtorgamiento}</span>` : '')
+            }
           </div>
           <div class="malla-toggle-btn">
             <span>${isMallaExpanded ? 'Ocultar Cursos' : 'Ver Cursos'}</span>
@@ -2185,290 +2066,435 @@ function renderTabConfigurador(currentProgram, currentCert, certsDisponibles, co
 
         ${isMallaExpanded ? `
           <div class="malla-body-table">
-            <div class="malla-table-scroll">
-              <table class="table-courses">
-                <thead>
-                  <tr>
-                    <th style="width:100px;">Cód. Curso</th>
-                    <th>Cursos Vinculados (Asignatura)</th>
-                    <th style="width:95px;text-align:center;">Ciclo Curso</th>
-                    <th style="width:75px;text-align:center;">Tipo</th>
-                    <th style="width:85px;text-align:center;">Creditaje</th>
-                    <th style="width:190px;text-align:center;">Condición Requerida</th>
-                    <th style="width:70px;text-align:center;">Quitar</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${(currentCert.cursos || []).map(c => `
+            ${selectedCertId === 'TODOS' && certsDisponibles.length > 1 ? `
+              <div class="malla-mencion-selector">
+                <span style="font-size:11.5px;font-weight:700;color:#5B6E80;text-transform:uppercase;letter-spacing:0.03em;">Inspeccionar mención:</span>
+                ${certsDisponibles.map(c => `
+                  <button type="button" class="malla-mencion-chip ${mallaCert && c.id === mallaCert.id ? 'active' : ''}" onclick="setMallaCert('${c.id}')">
+                    [${c.cicloOtorgamiento}] ${c.titulo.replace(/^Certificación en\s*/i, '')}
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${!mallaCert ? `
+              <div style="padding:20px;text-align:center;color:#64748B;font-size:13px;">
+                Este programa aún no cuenta con menciones/certificaciones registradas en el catálogo.
+              </div>
+            ` : `
+              <div class="malla-table-scroll">
+                <table class="table-courses">
+                  <thead>
                     <tr>
-                      <td style="font-family:monospace;font-weight:700;color:#0F848F;">${c.codigo}</td>
-                      <td><b>${c.nombre}</b></td>
-                      <td style="text-align:center;">Ciclo ${c.ciclo}</td>
-                      <td style="text-align:center;"><span class="pill" style="font-size:11px;padding:2px 8px;background:#F1F5F9;color:#475569;">${c.creditaje || 4} cr.</span></td>
-                      <td style="text-align:center;">${c.tipo || 'O'}</td>
-                      <td style="text-align:center;">
-                        <span style="font-size:12px;color:#166534;font-weight:600;display:inline-flex;align-items:center;gap:4px;">
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                          Aprobado con Nota ≥ ${configNotaMin.toFixed(2)}
-                        </span>
-                      </td>
-                      <td style="text-align:center;">
-                        <button type="button" class="btn-remove-course" onclick="quitarCursoCertificacion('${c.codigo}')" title="Quitar curso de esta certificación">
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="3 6 5 6 21 6"></polyline>
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                            <line x1="10" y1="11" x2="10" y2="17"></line>
-                            <line x1="14" y1="11" x2="14" y2="17"></line>
-                          </svg>
-                        </button>
-                      </td>
+                      <th style="width:100px;">Cód. Curso</th>
+                      <th>Cursos Vinculados (Asignatura)</th>
+                      <th style="width:95px;text-align:center;">Ciclo Curso</th>
+                      <th style="width:75px;text-align:center;">Tipo</th>
+                      <th style="width:85px;text-align:center;">Creditaje</th>
+                      <th style="width:190px;text-align:center;">Condición Requerida</th>
+                      <th style="width:70px;text-align:center;">Quitar</th>
                     </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-            <div class="malla-table-footer">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="abrirModalAgregarCurso()" style="display:inline-flex;align-items:center;gap:6px;font-weight:600;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="12" y1="5" x2="12" y2="19"></line>
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>
-                <span>Agregar Curso a la Malla</span>
-              </button>
-            </div>
+                  </thead>
+                  <tbody>
+                    ${(mallaCert.cursos || []).map(c => `
+                      <tr>
+                        <td style="font-family:monospace;font-weight:700;color:#0F848F;">${c.codigo}</td>
+                        <td><b>${c.nombre}</b></td>
+                        <td style="text-align:center;">Ciclo ${c.ciclo}</td>
+                        <td style="text-align:center;">${c.tipo || 'O'}</td>
+                        <td style="text-align:center;"><span class="pill" style="font-size:11px;padding:2px 8px;background:#F1F5F9;color:#475569;">${c.creditaje || 4} cr.</span></td>
+                        <td style="text-align:center;">
+                          <span style="font-size:12px;color:#166534;font-weight:600;display:inline-flex;align-items:center;gap:4px;">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            Aprobado con Nota ≥ ${configNotaMin.toFixed(2)}
+                          </span>
+                        </td>
+                        <td style="text-align:center;">
+                          <button type="button" class="btn-remove-course" onclick="quitarCursoCertificacion('${c.codigo}')" title="Quitar curso de esta certificación">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="3 6 5 6 21 6"></polyline>
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                              <line x1="10" y1="11" x2="10" y2="17"></line>
+                              <line x1="14" y1="11" x2="14" y2="17"></line>
+                            </svg>
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="malla-table-footer">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="abrirModalAgregarCurso()" style="display:inline-flex;align-items:center;gap:6px;font-weight:600;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  <span>Agregar Curso a la Malla</span>
+                </button>
+              </div>
+            `}
           </div>
         ` : ''}
       </div>
 
-      <!-- WORKFLOW INSTITUCIONAL DE APROBACIÓN Y FIRMAS DIGITALES (ADMINISTRATIVO -> DIRECTOR -> DECANO) -->
-      <div class="workflow-card">
-        <div class="workflow-card-head">
-          <div class="workflow-card-title">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              <polyline points="9 12 11 14 15 10"></polyline>
-            </svg>
-            <div>
-              <span>Circuito Oficial de Refrendos y Firmas Institucionales para Emisión Masiva</span>
-              <div style="font-size:12px;font-weight:400;color:#64748B;margin-top:2px;">
-                Aprobación y refrendo secuencial requerido: <b>1. Administrativo</b> → <b>2. Director</b> → <b>3. Decano</b>
-              </div>
-            </div>
-          </div>
+      <!-- WORKFLOW INSTITUCIONAL DE APROBACIÓN Y FIRMAS INDEPENDIENTES POR PROGRAMA ACADÉMICO -->
+      ${(() => {
+        const isEnCurso = isLoteEnFirmas || isLoteListoEnvio;
+        const subLotes = (isEnCurso && Array.isArray(loteActivo.subLotes)) ? loteActivo.subLotes : [];
 
-          <div class="workflow-actions-wrap">
-            <div class="workflow-profile-bar">
-              <span class="workflow-profile-lbl">Ingresar/Firmar como:</span>
-              <button type="button" class="btn-workflow-role ${activeWorkflowRole === 'administrativo' ? 'active' : ''}" onclick="setWorkflowRole('administrativo')">Administrativo</button>
-              <button type="button" class="btn-workflow-role ${activeWorkflowRole === 'director' ? 'active' : ''}" onclick="setWorkflowRole('director')">Director</button>
-              <button type="button" class="btn-workflow-role ${activeWorkflowRole === 'decano' ? 'active' : ''}" onclick="setWorkflowRole('decano')">Decano</button>
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="reiniciarWorkflowFirmas()" title="Reiniciar proceso de firmas a estado inicial" style="font-size:11.5px;color:#64748B;display:inline-flex;align-items:center;gap:4px;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
-              <span>Reiniciar</span>
+        // Resolver el Programa Académico actualmente enfocado (siempre 1 Director de Carrera y 1 Decano en las cards)
+        let activeSubLote = null;
+        let previewProgId = selectedProgramId !== 'TODOS' ? selectedProgramId : selectedWorkflowProgId;
+
+        if (isEnCurso && subLotes.length > 0) {
+          activeSubLote = subLotes.find(s => s.programaId === selectedWorkflowProgId)
+            || subLotes.find(s => s.estado !== 'enviado')
+            || subLotes[0];
+          selectedWorkflowProgId = activeSubLote.programaId;
+          previewProgId = activeSubLote.programaId;
+        } else {
+          const progsConCert = programas.filter(p => p.certificacionesIds && p.certificacionesIds.length > 0);
+          if (selectedProgramId === 'TODOS' && !progsConCert.some(p => p.id === previewProgId) && progsConCert.length > 0) {
+            previewProgId = progsConCert[0].id;
+            selectedWorkflowProgId = previewProgId;
+          }
+        }
+
+        const fProg = DB.getFirmantesPorPrograma(previewProgId);
+        const slFirmas = activeSubLote ? activeSubLote.firmas : null;
+        const admSigner = slFirmas ? slFirmas.administrativo : fProg.administrativo;
+        const dirSigner = slFirmas ? slFirmas.director : fProg.director;
+        const decSigner = slFirmas ? slFirmas.decano : fProg.decano;
+
+        const isSlEnFirmas = activeSubLote && activeSubLote.estado === 'en_firmas';
+        const isSlListo = activeSubLote && activeSubLote.estado === 'listo_envio';
+        const isSlEnviado = activeSubLote && activeSubLote.estado === 'enviado';
+
+        const admOk = isEnCurso && !!admSigner.aprobado;
+        const dirOk = isEnCurso && !!dirSigner.aprobado;
+        const decOk = isEnCurso && !!decSigner.aprobado;
+        const firmasCount = (admOk ? 1 : 0) + (dirOk ? 1 : 0) + (decOk ? 1 : 0);
+        const currentTurno = !isEnCurso ? 'bloqueado' : (!admOk ? 'administrativo' : (!dirOk ? 'director' : (!decOk ? 'decano' : 'completado')));
+
+        const progsPreSelector = programas.filter(p => p.certificacionesIds && p.certificacionesIds.length > 0);
+
+        const renderStepAction = (stepRol, isDone, prevDone, roleDisplayLabel, signerObj) => {
+          if (!isEnCurso) {
+            return `
+              <button type="button" class="btn btn-outline workflow-step-btn" disabled style="opacity:0.6;cursor:not-allowed;">
+                <span>Habilitado tras ejecutar lote</span>
+              </button>
+            `;
+          }
+          if (isDone) {
+            return `
+              <div class="workflow-signature-stamp">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <div>
+                  <b>Firma Digital Registrada</b><br>
+                  <span style="font-size:10px;color:#166534;">Refrendado el ${signerObj.fecha || ''} · ID: ${signerObj.firmaId || ''}</span>
+                </div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm workflow-step-btn" style="color:#166534;background:#DCFCE7;cursor:default;">
+                <span>${isSlEnviado ? 'Enviado al estudiante' : 'Firma Acreditada'}</span>
+              </button>
+            `;
+          }
+          const isViewed = (activeWorkflowRole === stepRol);
+          if (!prevDone) {
+            return `
+              <button type="button" class="btn btn-outline workflow-step-btn" disabled style="opacity:0.6;cursor:not-allowed;">
+                <span>${isViewed ? 'Tu perfil - Esperando paso previo' : 'En espera de paso anterior'}</span>
+              </button>
+            `;
+          }
+          if (isViewed) {
+            return `
+              <button type="button" class="btn btn-primary workflow-step-btn" onclick="aprobarPasoWorkflow('${stepRol}','${previewProgId}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+                <span>Aprobar y Firmar (${roleDisplayLabel})</span>
+              </button>
+            `;
+          }
+          return `
+            <button type="button" class="btn btn-outline workflow-step-btn" disabled style="opacity:0.75;cursor:not-allowed;" title="Cambia el rol en la barra superior para firmar como ${roleDisplayLabel}">
+              <span>En turno de ${roleDisplayLabel}</span>
             </button>
-          </div>
-        </div>
+          `;
+        };
 
-        <div class="workflow-steps-grid">
-          <!-- Paso 1: Administrativo -->
-          <div class="workflow-step-card ${workflowFirmas.administrativo.aprobado ? 'approved' : (activeWorkflowRole === 'administrativo' ? 'active' : '')}">
-            <div class="workflow-step-head">
-              <div class="workflow-step-num">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
-                <span>Paso 1 · Operador</span>
-              </div>
-              <span class="pill ${workflowFirmas.administrativo.aprobado ? 'ok' : 'info'}" style="font-size:10.5px;">
-                ${workflowFirmas.administrativo.aprobado ? `
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  Aprobado
-                ` : 'Pendiente'}
-              </span>
-            </div>
-            <div>
-              <div class="workflow-step-role">Perfil Administrativo</div>
-              <div class="workflow-step-user">${workflowFirmas.administrativo.usuario}</div>
-              <div class="workflow-step-cargo">${workflowFirmas.administrativo.cargo}</div>
-            </div>
-            <div>
-              ${workflowFirmas.administrativo.aprobado ? `
-                <div class="workflow-signature-stamp">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  <div>
-                    <b>Firma Digital Registrada</b><br>
-                    <span style="font-size:10px;color:#166534;">Refrendado el ${workflowFirmas.administrativo.fecha} · ID: ${workflowFirmas.administrativo.firmaId}</span>
+        return `
+          <div class="workflow-card">
+            <div class="workflow-card-head">
+              <div class="workflow-card-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+                <div>
+                  <span>Circuito de Firmas: ${fProg.programaNombre}</span>
+                  <div style="font-size:12px;font-weight:400;color:#64748B;margin-top:2px;">
+                    Cada Director de Carrera y Decano firma de forma independiente únicamente su Programa Académico / Facultad.
                   </div>
                 </div>
-                <button type="button" class="btn btn-ghost btn-sm workflow-step-btn" style="color:#166534;background:#DCFCE7;cursor:default;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  <span>Firma Administrativa Acreditada</span>
-                </button>
-              ` : `
-                <button type="button" class="btn btn-primary workflow-step-btn" onclick="aprobarPasoWorkflow('administrativo')">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
-                  <span>Aprobar y Firmar (Administrativo)</span>
-                </button>
-              `}
+              </div>
+
+              <div class="workflow-actions-wrap">
+                ${isEnCurso ? `
+                  <button type="button" class="btn btn-outline btn-sm" onclick="CERT_UI.abrirVistaPrevia(null, null, '${previewProgId}')" style="display:inline-flex;align-items:center;gap:6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    <span>Vista previa (${activeSubLote ? (activeSubLote.menciones || []).length : 0})</span>
+                  </button>
+                ` : ''}
+                <div class="workflow-profile-bar">
+                  <span class="workflow-profile-lbl">Simular rol:</span>
+                  <button type="button" class="btn-workflow-role ${activeWorkflowRole === 'administrativo' ? 'active' : ''}" onclick="setWorkflowRole('administrativo')">Administrativo</button>
+                  <button type="button" class="btn-workflow-role ${activeWorkflowRole === 'director' ? 'active' : ''}" onclick="setWorkflowRole('director')">Director de Carrera</button>
+                  <button type="button" class="btn-workflow-role ${activeWorkflowRole === 'decano' ? 'active' : ''}" onclick="setWorkflowRole('decano')">Decano</button>
+                </div>
+                ${isEnCurso && !isSlEnviado ? `
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="reiniciarWorkflowFirmas('${previewProgId}')" title="Reiniciar firmas de este programa" style="font-size:11.5px;color:#64748B;display:inline-flex;align-items:center;gap:4px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                    <span>Reiniciar firmas</span>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Selector de Programa Académico (solo cuando hay múltiples programas) -->
+            ${isEnCurso && subLotes.length > 1 ? `
+              <div class="prog-sublote-bar">
+                <span class="prog-sublote-lbl">Acceso por Programa:</span>
+                ${subLotes.map(sl => `
+                  <button type="button" class="prog-sublote-chip ${sl.programaId === previewProgId ? 'active' : ''} ${sl.estado === 'listo_envio' ? 'is-ready' : (sl.estado === 'enviado' ? 'is-sent' : '')}" onclick="setWorkflowProg('${sl.programaId}')">
+                    <span>${CERT_UI.shortProgName(sl.programaNombre)}</span>
+                    <span class="prog-sublote-badge">${CERT_UI.getSubLoteStatusBadge(sl)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : (!isEnCurso && selectedProgramId === 'TODOS' && progsPreSelector.length > 1 ? `
+              <div class="prog-sublote-bar">
+                <span class="prog-sublote-lbl">Ver firmantes asignados por programa:</span>
+                ${progsPreSelector.map(p => `
+                  <button type="button" class="prog-sublote-chip ${p.id === previewProgId ? 'active' : ''}" onclick="setWorkflowProg('${p.id}')">
+                    <span>${CERT_UI.shortProgName(p.nombre)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : '')}
+
+            ${!isEnCurso ? `
+              <div class="workflow-locked-notice">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2" style="flex-shrink:0;"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <div>
+                  <b>Pendiente de ejecución:</b> Configura los parámetros arriba (manual o desde Programación) y pulsa <b>Ejecutar Emisión Masiva</b> para generar los documentos y habilitar las firmas independientes de cada programa.
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="workflow-steps-grid">
+              <!-- Paso 1: Administrativo (1 firmante) -->
+              <div class="workflow-step-card ${!isEnCurso ? 'locked' : (admOk ? 'approved' : (currentTurno === 'administrativo' ? 'active' : 'locked'))} ${activeWorkflowRole === 'administrativo' ? 'is-viewed-role' : ''}">
+                <div>
+                  ${activeWorkflowRole === 'administrativo' ? `<span class="workflow-viewed-badge">Perfil activo</span>` : ''}
+                  <div class="workflow-step-head">
+                    <div class="workflow-step-num">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+                      <span>Paso 1 · Operador</span>
+                    </div>
+                    <span class="pill ${!isEnCurso ? 'paused' : (admOk ? 'ok' : 'warn')}" style="font-size:10.5px;">
+                      ${!isEnCurso ? 'Bloqueado' : (admOk ? 'Aprobado' : 'En Turno')}
+                    </span>
+                  </div>
+                  <div class="workflow-step-role">Perfil Administrativo</div>
+                  <div class="workflow-step-user">${admSigner.usuario}</div>
+                  <div class="workflow-step-cargo">${admSigner.cargo}</div>
+                </div>
+                <div>
+                  ${renderStepAction('administrativo', admOk, true, 'Administrativo', admSigner)}
+                </div>
+              </div>
+
+              <!-- Paso 2: Director de Carrera (1 solo firmante del Programa seleccionado) -->
+              <div class="workflow-step-card ${!isEnCurso ? 'locked' : (dirOk ? 'approved' : (!admOk ? 'locked' : (currentTurno === 'director' ? 'active' : 'locked')))} ${activeWorkflowRole === 'director' ? 'is-viewed-role' : ''}">
+                <div>
+                  ${activeWorkflowRole === 'director' ? `<span class="workflow-viewed-badge">Perfil activo</span>` : ''}
+                  <div class="workflow-step-head">
+                    <div class="workflow-step-num">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+                      <span>Paso 2 · Carrera</span>
+                    </div>
+                    <span class="pill ${!isEnCurso ? 'paused' : (dirOk ? 'ok' : (!admOk ? 'paused' : 'warn'))}" style="font-size:10.5px;">
+                      ${!isEnCurso ? 'Bloqueado' : (dirOk ? 'Aprobado' : (!admOk ? 'En espera' : 'En Turno'))}
+                    </span>
+                  </div>
+                  <div class="workflow-step-role">Director de Carrera</div>
+                  <div class="workflow-step-user">${dirSigner.usuario}</div>
+                  <div class="workflow-step-cargo">${dirSigner.cargo}</div>
+                </div>
+                <div>
+                  ${renderStepAction('director', dirOk, admOk, 'Director de Carrera', dirSigner)}
+                </div>
+              </div>
+
+              <!-- Paso 3: Decano de Facultad (1 solo firmante de la Facultad del Programa) -->
+              <div class="workflow-step-card ${!isEnCurso ? 'locked' : (decOk ? 'approved' : (!dirOk ? 'locked' : (currentTurno === 'decano' ? 'active' : 'locked')))} ${activeWorkflowRole === 'decano' ? 'is-viewed-role' : ''}">
+                <div>
+                  ${activeWorkflowRole === 'decano' ? `<span class="workflow-viewed-badge">Perfil activo</span>` : ''}
+                  <div class="workflow-step-head">
+                    <div class="workflow-step-num">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+                      <span>Paso 3 · Facultad</span>
+                    </div>
+                    <span class="pill ${!isEnCurso ? 'paused' : (decOk ? 'ok' : (!dirOk ? 'paused' : 'warn'))}" style="font-size:10.5px;">
+                      ${!isEnCurso ? 'Bloqueado' : (decOk ? 'Aprobado' : (!dirOk ? 'En espera' : 'En Turno'))}
+                    </span>
+                  </div>
+                  <div class="workflow-step-role">Decano de Facultad</div>
+                  <div class="workflow-step-user">${decSigner.usuario}</div>
+                  <div class="workflow-step-cargo">${decSigner.cargo}</div>
+                </div>
+                <div>
+                  ${renderStepAction('decano', decOk, dirOk, 'Decano', decSigner)}
+                </div>
+              </div>
+            </div>
+
+            <div class="workflow-summary-banner">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>
+                  ${!isEnCurso ? `
+                    <b>Firmantes asignados a ${fProg.programaNombre}:</b> ${dirSigner.usuario} y ${decSigner.usuario}. Ejecuta una emisión para habilitar las firmas.
+                  ` : (isSlEnviado ? `
+                    <b>${activeSubLote.programaNombre} ya enviado:</b> Sus ${activeSubLote.totalDocumentos} certificaciones (${activeSubLote.totalEstudiantes} alumnos) fueron despachadas el ${activeSubLote.fechaEnvio}.
+                  ` : (isSlListo ? `
+                    <b>3/3 firmas completas en ${activeSubLote.programaNombre}:</b> ${activeSubLote.totalDocumentos} certificaciones (${activeSubLote.totalEstudiantes} alumnos) listas para envío progresivo por Administrativo.
+                  ` : `
+                    <b>${activeSubLote.programaNombre} (${firmasCount}/3 firmas):</b> ${activeSubLote.totalDocumentos} certificaciones para ${activeSubLote.totalEstudiantes} estudiantes aptos. Viendo perspectiva de <b>${activeWorkflowRole === 'administrativo' ? 'Administrativo' : (activeWorkflowRole === 'director' ? 'Director de Carrera' : 'Decano')}</b>.
+                  `))}
+                </span>
+              </div>
             </div>
           </div>
+        `;
+      })()}
 
-          <!-- Paso 2: Director -->
-          <div class="workflow-step-card ${workflowFirmas.director.aprobado ? 'approved' : (!workflowFirmas.administrativo.aprobado ? 'locked' : (activeWorkflowRole === 'director' ? 'active' : ''))}">
-            <div class="workflow-step-head">
-              <div class="workflow-step-num">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
-                <span>Paso 2 · Escuela</span>
+      <!-- BANNER DE ACCIONES CONDUCIDO POR FASE CON ENVÍO PROGRESIVO (OPCIÓN A) -->
+      ${(() => {
+        const subLotesAll = (loteActivo && Array.isArray(loteActivo.subLotes)) ? loteActivo.subLotes : [];
+        const subLotesListos = subLotesAll.filter(sl => sl.estado === 'listo_envio');
+        const subLotesEnFirmas = subLotesAll.filter(sl => sl.estado === 'en_firmas');
+        const docsListosCount = subLotesListos.reduce((a, s) => a + (s.totalDocumentos || 0), 0);
+        const estListosCount = subLotesListos.reduce((a, s) => a + (s.totalEstudiantes || 0), 0);
+        const hayListosParaEnvio = (isLoteListoEnvio || subLotesListos.length > 0);
+        const mostrarEnvioAdmin = hayListosParaEnvio && actor === 'administrativo';
+        const isBatchActive = isLoteEnFirmas || isLoteListoEnvio;
+
+        return `
+          <div class="config-action-banner ${hayListosParaEnvio ? 'is-ready-send' : ''}" id="config-action-banner">
+            <div class="config-action-info">
+              <div class="config-action-icon">
+                ${hayListosParaEnvio
+                  ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>`
+                  : getSvgExecIcon(24, '#FFFFFF')
+                }
               </div>
-              <span class="pill ${workflowFirmas.director.aprobado ? 'ok' : (!workflowFirmas.administrativo.aprobado ? '' : 'info')}" style="font-size:10.5px;">
-                ${workflowFirmas.director.aprobado ? `
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  Aprobado
-                ` : (!workflowFirmas.administrativo.aprobado ? 'En espera del Paso 1' : 'Listo para firmar')}
-              </span>
-            </div>
-            <div>
-              <div class="workflow-step-role">Perfil Director de Escuela</div>
-              <div class="workflow-step-user">${workflowFirmas.director.usuario}</div>
-              <div class="workflow-step-cargo">${workflowFirmas.director.cargo}</div>
-            </div>
-            <div>
-              ${workflowFirmas.director.aprobado ? `
-                <div class="workflow-signature-stamp">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  <div>
-                    <b>Firma Digital Registrada</b><br>
-                    <span style="font-size:10px;color:#166534;">Refrendado el ${workflowFirmas.director.fecha} · ID: ${workflowFirmas.director.firmaId}</span>
-                  </div>
+              <div class="config-action-details">
+                <div class="config-action-title">
+                  ${hayListosParaEnvio
+                    ? (subLotesAll.length > 1
+                        ? `Envío Progresivo Habilitado - ${subLotesListos.length} de ${subLotesAll.length} Programa(s) con 3/3 Firmas`
+                        : `Lote ${loteActivo.id} con 3/3 Firmas Completas - Listo para Envío Oficial`)
+                    : (isBatchActive
+                        ? `Lote ${loteActivo.id} Ejecutado - ${subLotesEnFirmas.length} Programa(s) en Circuito de Firmas`
+                        : `Emisión Masiva de Oficio al Cierre de Periodo ${selectedPeriodo}`)
+                  }
                 </div>
-                <button type="button" class="btn btn-ghost btn-sm workflow-step-btn" style="color:#166534;background:#DCFCE7;cursor:default;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  <span>Firma de Dirección Acreditada</span>
+                <div class="config-action-meta">
+                  ${hayListosParaEnvio ? `
+                    <span class="config-meta-item"><b>${docsListosCount} certificaciones listas</b> para <b>${estListosCount} estudiantes aptos</b> (${subLotesListos.map(s => CERT_UI.shortProgName(s.programaNombre)).join(', ')})</span>
+                    ${subLotesEnFirmas.length > 0 ? `<span class="config-meta-sep">·</span><span class="config-meta-item">${subLotesEnFirmas.length} programa(s) aún en firmas</span>` : ''}
+                    <span class="config-meta-sep">·</span>
+                    <span class="config-meta-item config-meta-free">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                      ${actor === 'administrativo' ? 'Despacho progresivo habilitado' : 'Envío exclusivo del perfil Administrativo'}
+                    </span>
+                  ` : (isBatchActive ? `
+                    <span class="config-meta-item"><b>${loteActivo.totalDocumentos} documentos generados</b> para <b>${loteActivo.totalEstudiantes} estudiantes aptos</b></span>
+                    <span class="config-meta-sep">·</span>
+                    <span class="config-meta-item config-meta-aptos">
+                      En cuanto un programa complete sus 3 firmas se habilitará el envío progresivo para el Administrativo
+                    </span>
+                  ` : `
+                    <span class="config-meta-item">Alcance: <b>${currentProgram.nombre}</b> - <b>${currentCert.titulo}</b></span>
+                    <span class="config-meta-sep">·</span>
+                    <span class="config-meta-item config-meta-free">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                      Gratuito (S/ 0.00)
+                    </span>
+                    <span class="config-meta-sep">·</span>
+                    <span class="config-meta-item config-meta-aptos">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                      ${evalResumen.totalDocumentos} documento(s) para ${evalResumen.totalEstudiantes} estudiante(s) apto(s)
+                    </span>
+                  `)}
+                </div>
+              </div>
+            </div>
+
+            <div class="config-action-buttons">
+              ${!isBatchActive ? `
+                <!-- Fase 1 (Sin ejecutar / listo para nuevo lote): Programar + Ejecutar -->
+                <button class="btn btn-secondary" onclick="abrirModalNuevaProgramacion()" style="display:inline-flex;align-items:center;gap:8px;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+                    <line x1="16" x2="16" y1="2" y2="6"></line>
+                    <line x1="8" x2="8" y1="2" y2="6"></line>
+                    <line x1="3" x2="21" y1="10" y2="10"></line>
+                    <line x1="12" x2="12" y1="14" y2="18"></line>
+                    <line x1="10" x2="14" y1="16" y2="16"></line>
+                  </svg>
+                  <span>Programar al Cierre</span>
                 </button>
-              ` : (
-                !workflowFirmas.administrativo.aprobado ? `
-                  <button type="button" class="btn btn-outline workflow-step-btn" disabled title="Requiere previa aprobación del Administrativo" style="opacity:0.6;cursor:not-allowed;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    <span>Esperando V°B° Administrativo</span>
+
+                <button class="btn btn-primary" onclick="ejecutarEmisionMasiva()" style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:12px 22px;">
+                  ${getSvgExecIcon(19, '#FFFFFF')}
+                  <span>Ejecutar Emisión Masiva</span>
+                </button>
+              ` : (hayListosParaEnvio ? `
+                <!-- Fase 3 (Envío Progresivo Opción A): Se ocultan Programar y Ejecutar; SOLO Administrativo ve Enviar -->
+                ${mostrarEnvioAdmin ? `
+                  <button type="button" class="btn btn-primary btn-send-certificaciones" onclick="enviarCertificacionesFirmadas()" style="display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:12px 24px;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                    <span>${subLotesAll.length > 1 && subLotesEnFirmas.length > 0 ? `Enviar Certificaciones Listas (${docsListosCount} docs)` : `Enviar Certificaciones (${docsListosCount})`}</span>
                   </button>
                 ` : `
-                  <button type="button" class="btn btn-primary workflow-step-btn" onclick="aprobarPasoWorkflow('director')">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
-                    <span>Aprobar y Firmar (Director)</span>
+                  <button type="button" class="btn btn-outline" onclick="CERT_UI.abrirVistaPrevia(null, null, '${selectedWorkflowProgId}')" style="display:inline-flex;align-items:center;gap:8px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    <span>Ver documentos firmados (3/3)</span>
                   </button>
-                `
-              )}
-            </div>
-          </div>
-
-          <!-- Paso 3: Decano -->
-          <div class="workflow-step-card ${workflowFirmas.decano.aprobado ? 'approved' : (!workflowFirmas.director.aprobado ? 'locked' : (activeWorkflowRole === 'decano' ? 'active' : ''))}">
-            <div class="workflow-step-head">
-              <div class="workflow-step-num">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
-                <span>Paso 3 · Facultad</span>
-              </div>
-              <span class="pill ${workflowFirmas.decano.aprobado ? 'ok' : (!workflowFirmas.director.aprobado ? '' : 'warn')}" style="font-size:10.5px;">
-                ${workflowFirmas.decano.aprobado ? `
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  Aprobado
-                ` : (!workflowFirmas.director.aprobado ? 'En espera del Paso 2' : 'Firma final pendiente')}
-              </span>
-            </div>
-            <div>
-              <div class="workflow-step-role">Perfil Decano de Facultad</div>
-              <div class="workflow-step-user">${workflowFirmas.decano.usuario}</div>
-              <div class="workflow-step-cargo">${workflowFirmas.decano.cargo}</div>
-            </div>
-            <div>
-              ${workflowFirmas.decano.aprobado ? `
-                <div class="workflow-signature-stamp">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  <div>
-                    <b>Firma Digital Registrada</b><br>
-                    <span style="font-size:10px;color:#166534;">Refrendado el ${workflowFirmas.decano.fecha} · ID: ${workflowFirmas.decano.firmaId}</span>
-                  </div>
-                </div>
-                <button type="button" class="btn btn-ghost btn-sm workflow-step-btn" style="color:#166534;background:#DCFCE7;cursor:default;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  <span>Firma Decanal Acreditada</span>
-                </button>
-              ` : (
-                !workflowFirmas.director.aprobado ? `
-                  <button type="button" class="btn btn-outline workflow-step-btn" disabled title="Requiere previa aprobación del Director de Escuela" style="opacity:0.6;cursor:not-allowed;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    <span>Esperando V°B° Director</span>
-                  </button>
-                ` : `
-                  <button type="button" class="btn btn-primary workflow-step-btn" onclick="aprobarPasoWorkflow('decano')" style="background:#0F848F;">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
-                    <span>Refrendar y Firmar (Decano)</span>
-                  </button>
-                `
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div class="workflow-summary-banner">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            <span>
-              ${workflowFirmas.administrativo.aprobado && workflowFirmas.director.aprobado && workflowFirmas.decano.aprobado ? `
-                <b>Circuito completado al 100%:</b> Las 3 firmas oficiales (Administrativo, Director y Decano) figurarán con certificado digital en los documentos que se emitirán de forma masiva.
+                `}
               ` : `
-                <b>Proceso en curso (${(workflowFirmas.administrativo.aprobado ? 1 : 0) + (workflowFirmas.director.aprobado ? 1 : 0) + (workflowFirmas.decano.aprobado ? 1 : 0)} de 3 firmas registradas):</b> Se refrendará la firma de cada autoridad en orden secuencial obligatorio antes de la emisión final del lote.
-              `}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- BANNER DE RESUMEN DE EJECUCIÓN Y BOTÓN SOLICITADO 'Ejecutar Emisión Masiva' -->
-      <div class="config-action-banner">
-        <div class="config-action-info">
-          <div class="config-action-icon">
-            ${getSvgExecIcon(24, '#FFFFFF')}
-          </div>
-          <div class="config-action-details">
-            <div class="config-action-title">
-              Emisión Masiva de Oficio al Cierre de Periodo ${selectedPeriodo}
-            </div>
-            <div class="config-action-meta">
-              <span class="config-meta-item">Certificación: <b>${currentCert.titulo}</b></span>
-              <span class="config-meta-sep">·</span>
-              <span class="config-meta-item config-meta-free">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                Trámite Gratuito Institucional (S/ 0.00)
-              </span>
-              <span class="config-meta-sep">·</span>
-              <span class="config-meta-item config-meta-aptos">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                ${countAptos} estudiante(s) apto(s) en este lote
-              </span>
+                <!-- Fase 2 (Ejecutado, en firmas): Se ocultan Programar y Ejecutar -->
+                <button type="button" class="btn btn-outline" onclick="CERT_UI.abrirModalRefrendo('${activeWorkflowRole}','${selectedWorkflowProgId}')" style="display:inline-flex;align-items:center;gap:8px;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  <span>Ver firmas y vista previa</span>
+                </button>
+                ${actor === 'administrativo' ? `
+                  <button type="button" class="btn btn-ghost" onclick="cancelarLoteEnCurso()" style="color:#B91C1C;font-size:13px;" title="Descartar este lote para volver a configurar">
+                    Cancelar lote
+                  </button>
+                ` : ''}
+              `)}
             </div>
           </div>
-        </div>
-
-        <div class="config-action-buttons">
-          <button class="btn btn-secondary" onclick="abrirModalNuevaProgramacion()" style="display:inline-flex;align-items:center;gap:8px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="18" height="18" x="3" y="4" rx="2"></rect>
-              <line x1="16" x2="16" y1="2" y2="6"></line>
-              <line x1="8" x2="8" y1="2" y2="6"></line>
-              <line x1="3" x2="21" y1="10" y2="10"></line>
-              <line x1="12" x2="12" y1="14" y2="18"></line>
-              <line x1="10" x2="14" y1="16" y2="16"></line>
-            </svg>
-            <span>Programar al Cierre</span>
-          </button>
-
-          <!-- Botón oficial solicitado con SVG del usuario -->
-          <button class="btn btn-primary" onclick="ejecutarEmisionMasiva()" style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:12px 24px;">
-            ${getSvgExecIcon(20, '#FFFFFF')}
-            <span>Ejecutar Emisión Masiva</span>
-          </button>
-        </div>
-      </div>
+        `;
+      })()}
     </div>
 
     <!-- TABLA PRINCIPAL: HISTÓRICO DE EMISIONES MASIVAS EJECUTADAS (LOTES) -->
@@ -2568,8 +2594,9 @@ function renderTabConfigurador(currentProgram, currentCert, certsDisponibles, co
                     ${l.periodo}
                   </span>
                 </td>
-                <td style="text-align:center;font-weight:700;color:#16A34A;font-size:13.5px;">
-                  ${l.totalAlumnos} alumnos
+                <td style="text-align:center;font-weight:700;color:#16A34A;font-size:13px;">
+                  <div>${l.totalDocumentos || l.totalAlumnos} cert.</div>
+                  <div style="font-size:11px;font-weight:500;color:#64748B;">${l.totalAlumnos} alumnos</div>
                 </td>
                 <td>
                   <span class="pill ok" style="font-size:11px;padding:3px 8px;">
@@ -2808,7 +2835,11 @@ window.guardarEdicionProgramacion = guardarEdicionProgramacion;
 window.eliminarProgramacion = eliminarProgramacion;
 window.togglePausa = togglePausa;
 window.ejecutarEmisionMasiva = ejecutarEmisionMasiva;
+window.enviarCertificacionesFirmadas = enviarCertificacionesFirmadas;
+window.cancelarLoteEnCurso = cancelarLoteEnCurso;
 window.ejecutarProgramacionAhora = ejecutarProgramacionAhora;
+window.setMallaCert = setMallaCert;
+window.onModalProgProgramChange = onModalProgProgramChange;
 window.reiniciarDataDemo = reiniciarDataDemo;
 window.descargarReporteLote = descargarReporteLote;
 window.quitarCursoCertificacion = quitarCursoCertificacion;
@@ -2816,6 +2847,7 @@ window.abrirModalAgregarCurso = abrirModalAgregarCurso;
 window.filtrarCursosDisponibles = filtrarCursosDisponibles;
 window.agregarCursoCertificacion = agregarCursoCertificacion;
 window.setWorkflowRole = setWorkflowRole;
+window.setWorkflowProg = setWorkflowProg;
 window.aprobarPasoWorkflow = aprobarPasoWorkflow;
 window.reiniciarWorkflowFirmas = reiniciarWorkflowFirmas;
 window.renderCintilloWorkflowCertificaciones = renderCintilloWorkflowCertificaciones;
@@ -2826,3 +2858,6 @@ window.renderPage = renderPage;
 
 // Inicialización de la vista
 renderPage();
+if (window.location.hash === '#config-action-banner' && window.CERT_UI && CERT_UI.scrollToSendBanner) {
+  setTimeout(() => CERT_UI.scrollToSendBanner(), 120);
+}
